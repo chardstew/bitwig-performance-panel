@@ -1,45 +1,121 @@
 import { createServer } from "node:http";
-import { readFile, stat } from "node:fs/promises";
-import { extname, normalize, resolve, sep } from "node:path";
+import { constants } from "node:fs";
+import { link, mkdir, mkdtemp, open, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
+import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const port = Number(process.env.PERFORMANCE_PANEL_APP_PORT || 32147);
+const sectionPresets = process.env.PERFORMANCE_PANEL_SECTION_PRESETS_DIR
+  || join(homedir(), "Documents", "Bitwig Studio", "Performance Panel", "section-presets");
+const maxPresetBytes = 256 * 1024;
+const presetRoute = "/v1/section-presets";
 const types = {
   ".css": "text/css; charset=utf-8",
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
   ".mjs": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
+  ".jpg": "image/jpeg",
   ".png": "image/png",
   ".svg": "image/svg+xml",
-  ".ttf": "font/ttf"
+  ".ttf": "font/ttf",
+  ".woff2": "font/woff2"
 };
+
+function respond(response, status, body, type = "text/plain; charset=utf-8") {
+  response.writeHead(status, {
+    "Content-Type": type,
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+  });
+  response.end(body);
+}
+
+function isSectionPreset(name) {
+  return name.length <= 96 && /^(?!\.)[^\p{Cc}<>:"/\\|?*]+\.section\.json$/iu.test(name);
+}
+
+async function serveSectionPreset(request, response, pathname) {
+  const saving = request.method === "POST";
+  const { host, origin } = request.headers;
+  if (!["127.0.0.1:" + port, "localhost:" + port].includes(host)
+      || ((saving || origin) && origin !== "http://" + host)) {
+    return respond(response, 403, "Forbidden");
+  }
+  if (!saving && request.method !== "GET") return respond(response, 405, "Method not allowed");
+  if (!saving && pathname === presetRoute) {
+    const entries = await readdir(sectionPresets, { withFileTypes: true }).catch(error => {
+      if (error.code === "ENOENT") return [];
+      throw error;
+    });
+    const names = entries.filter(entry => entry.isFile() && isSectionPreset(entry.name)).map(entry => entry.name);
+    return respond(response, 200, names.sort().join("\n"));
+  }
+  const name = pathname.slice(presetRoute.length + 1);
+  if (!isSectionPreset(name)) return respond(response, 404, "Preset not found");
+  const file = join(sectionPresets, name);
+  if (!saving) {
+    const handle = await open(file, constants.O_RDONLY | constants.O_NOFOLLOW);
+    try {
+      if (!(await handle.stat()).isFile()) return respond(response, 404, "Preset not found");
+      const buffer = Buffer.alloc(maxPresetBytes + 1);
+      let size = 0;
+      while (size < buffer.length) {
+        const { bytesRead } = await handle.read(buffer, size, buffer.length - size);
+        if (!bytesRead) break;
+        size += bytesRead;
+      }
+      if (size > maxPresetBytes) return respond(response, 413, "Preset is too large");
+      return respond(response, 200, buffer.subarray(0, size), types[".json"]);
+    } finally {
+      await handle.close();
+    }
+  }
+  if (request.headers["content-type"] !== "application/json") return respond(response, 415, "Expected a JSON preset");
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of request.iterator({ destroyOnReturn: false })) {
+    size += chunk.length;
+    if (size > maxPresetBytes) return respond(response, 413, "Invalid preset size");
+    chunks.push(chunk);
+  }
+  if (!size) return respond(response, 413, "Invalid preset size");
+  await mkdir(sectionPresets, { recursive: true });
+  const temporary = await mkdtemp(join(sectionPresets, ".section-"));
+  try {
+    const pending = join(temporary, "preset.json");
+    await writeFile(pending, Buffer.concat(chunks), { mode: 0o600 });
+    await link(pending, file);
+  } finally {
+    await rm(temporary, { recursive: true, force: true });
+  }
+  respond(response, 201, "");
+}
 
 createServer(async (request, response) => {
   try {
     const pathname = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
-  const requested = pathname === "/" ? "app/index.html" : pathname.replace(/^\/+/, "");
-  const safe = normalize(requested).replace(/^(\.\.(\/|\\|$))+/, "");
-  let file = resolve(root, safe);
-
-  if (file !== root && !file.startsWith(`${root}${sep}`)) {
-    response.writeHead(403);
-    response.end("Forbidden");
-    return;
-  }
-    if (!file.startsWith(root)) throw new Error("Path escaped root");
-    if ((await stat(file)).isDirectory()) file = join(file, "index.html");
-    const body = await readFile(file);
-    response.writeHead(200, {
-      "Content-Type": types[extname(file)] || "application/octet-stream",
-      "Cache-Control": "no-store"
-    });
-    response.end(body);
+    if (pathname === presetRoute || pathname.startsWith(presetRoute + "/")) {
+      try {
+        await serveSectionPreset(request, response, pathname);
+      } catch (error) {
+        if (error.code === "EEXIST") respond(response, 409, "A section file already uses that name");
+        else if (["ENOENT", "ELOOP"].includes(error.code)) respond(response, 404, "Preset not found");
+        else respond(response, 500, "Could not access the section preset folder");
+      }
+      return;
+    }
+    const requested = pathname === "/" ? "/app/index.html" : pathname;
+    const file = resolve(root, "." + requested);
+    if (request.method !== "GET" || !file.startsWith(join(root, "app") + sep)) {
+      return respond(response, 404, "Not found");
+    }
+    respond(response, 200, await readFile(file), types[extname(file)] || "application/octet-stream");
   } catch {
-    response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
-    response.end("Not found\n");
+    respond(response, 404, "Not found");
   }
 }).listen(port, "127.0.0.1", () => {
-  process.stdout.write(`Performance Panel: http://127.0.0.1:${port}\n`);
+  process.stdout.write("Performance Panel: http://127.0.0.1:" + port + "\n");
 });

@@ -1,0 +1,195 @@
+@font-face {
+  font-family: "Oxanium";
+  src: url("../fonts/Oxanium-Variable.ttf") format("truetype");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+:root[data-skin="onda"] {
+  --mixer-font: "Oxanium", var(--font-ui);
+  --mixer-key-ink: #122351;
+  --mixer-key-radius: 2px;
+  --mixer-panel: #182638;
+  --mixer-strip: var(--onda-header);
+  --mixer-ink: var(--onda-ivory);
+  --mixer-accent: var(--onda-display);
+  --mixer-mute: #f0d27d;
+  --mixer-solo: var(--onda-display);
+  --mixer-arm: #ed8f74;
+  --onda-panel: #20459d;
+  --onda-header: #193a84;
+  --onda-rule: #9bb7d8;
+  --onda-ivory: #f0eee0;
+  --onda-display: #57e2e3;
+  --onda-key-top: #e6e3d8;
+  --onda-key-bottom: #cbc8bf;
+  --onda-key-recess: #c6c2b8;
+  --onda-key-depth: #a5a195;
+}
+
+[data-skin="onda"] .roids-chassis {
+  background: linear-gradient(135deg, #162844, #172335);
+  border-color: #637896;
+  box-shadow: inset 0 1px #abc3e04a, 0 12px 28px #0007;
+}
+[data-skin="onda"] .roids-chassis > .topbar {
+  background: #192942;
+  border-top-color: #5f91cf;
+}
+[data-skin="onda"] .title-block h1 {
+  color: #f1f5f6;
+  font-family: "Oxanium", var(--font-ui);
+  font-size: 21px;
+  font-weight: 660;
+  letter-spacing: .055em;
+  text-transform: uppercase;
+}
+[data-skin="onda"] .title-block p {
+  color: #b2c7e0;
+  font-family: var(--font-mono);
+}
+[data-skin="onda"] .roids-chassis .selection > div {
+  background: #182638;
+  border-color: #5a7290;
+}
+[data-skin="onda"] .page-readout strong { color: var(--onda-display); }
+
+[data-skin="onda"] :is(.faceplate, .mixer-channel) {
+  --legend: var(--onda-ivory);
+  --hardware-well: #152333;
+  --accent: var(--track-accent, var(--onda-display));
+  --highlight: var(--onda-display);
+}
+[data-skin="onda"] .faceplate[data-track-color] {
+  --onda-key-top: #dfe2e1;
+  --onda-key-bottom: #c0c5c5;
+  --onda-key-recess: #b9bfbe;
+  --onda-key-depth: #9ea4a5;
+}
+[data-skin="onda"] #target { color: #c5d6ec; }
+[data-skin="onda"] .faceplate .sections {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+[data-skin="onda"] .faceplate .sections section {
+  background: linear-gradient(180deg, #2853ad, var(--onda-panel));
+  border-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--onda-rule);
+}
+[data-skin="onda"] :is(.faceplate section h2, .module-header) {
+  border-top-color: var(--track-accent, #7596bb);
+  border-bottom-color: #7596bb;
+  background: var(--track-accent, var(--onda-header));
+  color: var(--onda-ivory);
+}
+[data-skin="onda"] .faceplate[data-track-color] section h2 {
+  color: contrast-color(var(--track-accent));
+}
+[data-skin="onda"] .control {
+  background: transparent;
+  box-shadow: none;
+}
+[data-skin="onda"] .label { letter-spacing: .045em; }
+[data-skin="onda"] output { color: #d7ecea; font-variant-numeric: tabular-nums; }
+
+[data-skin="onda"] :is(.faceplate .dial, .pan-control .mixer-dial) {
+  --bezel-width: 3px;
+  --scale-width: 4px;
+  --cap-width: min(calc(100% - 16px), calc(var(--knob-size, 38px) - 9px));
+}
+[data-skin="onda"] .pan-control .mixer-dial {
+  --knob-size: 44px;
+  inset: 50% auto auto 50%;
+  width: var(--knob-size);
+  height: var(--knob-size);
+  transform: translate(-50%, -50%) scale(calc(var(--pan-size) / 44));
+}
+[data-skin="onda"] .dial::before {
+  box-shadow: inset 0 1px #11151a, inset 0 -1px #567096;
+}
+[data-skin="onda"] .dial-face {
+  background: repeating-conic-gradient(from 8deg, #171c21 0deg 13deg, #39434d 13deg 22deg, #262e36 22deg 45deg);
+  box-shadow: inset 0 1px #8596aa55, 0 3px 4px #0b1934b0;
+}
+[data-skin="onda"] .dial-cap {
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  background: linear-gradient(150deg, #4e5a67, #242d38 67%, #19202a);
+  box-shadow: inset 0 1px #aebdd855, 0 1px 2px #0009;
+}
+[data-skin="onda"] .dial-face::before {
+  background: repeating-conic-gradient(from -136deg, var(--onda-ivory) 0deg 2deg, transparent 2deg 33.75deg);
+}
+[data-skin="onda"] .dial-face::after {
+  z-index: 1;
+  background: linear-gradient(var(--onda-ivory), var(--onda-ivory)) center top / 2px 36% no-repeat;
+}
+[data-skin="onda"] .dial-face > .dial-arc {
+  background: none;
+  mask: none;
+  filter: drop-shadow(0 0 1px #08111e) drop-shadow(0 0 1px color-mix(in srgb, var(--accent) 58%, transparent));
+}
+[data-skin="onda"] .dial-arc::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: conic-gradient(from -135deg, transparent 0 var(--pan-start, 0deg),
+    var(--accent) var(--pan-start, 0deg) var(--pan-end, var(--sweep, 0deg)), transparent 0);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3.75px), #000 calc(100% - 3.25px) calc(100% - .5px), transparent);
+}
+
+[data-skin="onda"] .switch-bank button {
+  border-color: #162b47;
+  background: linear-gradient(var(--onda-key-top), var(--onda-key-bottom));
+  color: #152843;
+  box-shadow: inset 0 1px #ffffff85, inset 0 -2px #1b304033, 0 2px 2px #112b56a0;
+}
+[data-skin="onda"] .switch-bank:not([data-keypad]) button {
+  --toggle-width: 40px;
+  height: auto;
+  aspect-ratio: 1;
+}
+[data-skin="onda"] .switch-bank:not([data-keypad]) button,
+[data-skin="onda"] .switch-bank:not([data-keypad]) button[aria-pressed="true"] {
+  background:
+    radial-gradient(circle closest-side, var(--onda-key-recess) 65%, var(--onda-key-depth) 90%, var(--onda-key-top) 97%, transparent) center / 76% 76% no-repeat,
+    linear-gradient(var(--onda-key-top), var(--onda-key-bottom));
+}
+[data-skin="onda"] .switch-bank:not([data-keypad]) button::before { display: none; }
+[data-skin="onda"] .switch-bank button[aria-pressed="true"] {
+  border-color: #192b46;
+  box-shadow: inset 0 0 0 2px var(--accent), 0 1px 2px #122749b0;
+}
+[data-skin="onda"] .switch-bank[data-keypad] button[aria-pressed="true"] {
+  background: linear-gradient(var(--onda-key-top), var(--onda-key-bottom));
+}
+[data-skin="onda"] .faceplate[data-track-color] .switch-bank button[aria-pressed="true"] {
+  background: var(--accent);
+  color: oklch(from var(--accent) clamp(0, calc((.60 - l) * 100), 1) 0 0);
+  color: contrast-color(var(--accent));
+  box-shadow: 0 1px 2px #122749b0;
+}
+[data-skin="onda"] .faceplate[data-track-color] .switch-bank:not([data-keypad]) button[aria-pressed="true"] {
+  background:
+    radial-gradient(circle closest-side, #0001 65%, #0003 90%, #fff5 97%, transparent) center / 76% 76% no-repeat,
+    var(--accent);
+  box-shadow: inset 0 2px #fff9, inset 1px 0 #fff6, inset -1px 0 #fff4,
+    inset 0 -2px #0003, 0 1px 2px #122749b0;
+}
+[data-skin="onda"] .switch-bank button:focus-visible {
+  outline: 1px solid #06182d;
+  outline-offset: -3px;
+}
+
+[data-skin="onda"] .mixer-channel {
+  --mixer-fader-cap: linear-gradient(var(--onda-key-top) 0 42%, var(--accent) 43% 58%, var(--onda-key-depth) 59%);
+}
+[data-skin="onda"] :is(.mixer-buttons button:not(.active), .module-header button) {
+  background:
+    radial-gradient(circle closest-side, #3d5579 65%, #263b61 90%, #60799a 97%, transparent) center / 76% 76% no-repeat,
+    linear-gradient(#60799a, #344b6c);
+  color: var(--onda-ivory);
+}

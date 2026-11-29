@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Remote Controls</title>
+  <link rel="stylesheet" href="panel.css">
+  <link rel="stylesheet" href="faceplate.css">
+  <link rel="stylesheet" href="../remote-layout.css">
+  <script type="module" src="panel.mjs"></script>
+</head>
+<body>
+  <main>
+    <div class="faceplate">
+      <header class="instrument">
+        <div class="identity"><span class="brand">BW-ROIDS</span><h1 id="instrument"></h1></div>
+        <div class="instrument-vent" aria-hidden="true"></div>
+        <div class="display"><span id="target"></span><span id="status" role="status"></span></div>
+      </header>
+      <div id="sections" class="sections"></div>
+    </div>
+  </main>
+</body>
+</html>

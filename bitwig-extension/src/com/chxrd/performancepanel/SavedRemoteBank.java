@@ -22,7 +22,7 @@ final class SavedRemoteBank {
 
     private final int index;
     private final CursorTrack track;
-    private final List<Track> parents = new ArrayList<>();
+    private final List<Track> parents;
     private final PinnableCursorDevice device;
     private final CursorRemoteControlsPage remotes;
     private final List<CursorRemoteControlsPage> remotePages = new ArrayList<>();
@@ -55,14 +55,7 @@ final class SavedRemoteBank {
         }
         remotes = remotePages.get(0);
 
-        Track parent = track.createParentTrack(0, 0);
-        for (int depth = 0; depth < 8; ++depth) {
-            interest(parent.exists());
-            interest(parent.name());
-            interest(parent.channelId());
-            parents.add(parent);
-            parent = parent.createParentTrack(0, 0);
-        }
+        parents = observeTrackParents(track);
 
         interest(track.isPinned());
         interest(track.exists());
@@ -72,33 +65,54 @@ final class SavedRemoteBank {
         interest(device.isPinned());
         interest(device.exists());
         interest(device.name());
+        interest(device.position());
     }
 
     int index() { return index; }
     boolean isPinned() { return track.isPinned().get() && device.isPinned().get(); }
     boolean exists() { return track.exists().get() && device.exists().get(); }
+    CursorTrack track() { return track; }
+    PinnableCursorDevice device() { return device; }
     String trackName() { return track.name().get(); }
     String trackColor() {
         final var color = track.color().get();
         return color == null ? "" : color.toHex();
     }
-    String trackPath() {
+    String trackPath() { return trackPath(track, parents); }
+    static List<Track> observeTrackParents(final Track track) {
+        final List<Track> parents = new ArrayList<>();
+        Track parent = track.createParentTrack(0, 0);
+        for (int depth = 0; depth < 8; ++depth) {
+            interest(parent.exists());
+            interest(parent.name());
+            interest(parent.channelId());
+            parents.add(parent);
+            parent = parent.createParentTrack(0, 0);
+        }
+        return parents;
+    }
+    static String trackPath(final Track track, final List<Track> parents) {
         final List<String> parts = new ArrayList<>();
         final Set<String> seen = new HashSet<>();
         seen.add(identity(track));
         for (final Track parent : parents) {
             if (!parent.exists().get()) break;
-            final String identity = identity(parent);
-            if (!seen.add(identity)) break;
+            if (!seen.add(identity(parent))) break;
             if (!parent.name().get().isBlank()) parts.add(parent.name().get());
         }
         Collections.reverse(parts);
-        if (!trackName().isBlank()) parts.add(trackName());
+        final String name = track.name().get();
+        if (!name.isBlank()) parts.add(name);
         return String.join(" / ", parts);
     }
     String deviceName() { return device.name().get(); }
     String pageName() { return remotes.getName().get(); }
     int pageIndex() { return remotes.selectedPageIndex().get() + 1; }
+    String pinToken() { return pinToken(track, device, pageIndex()); }
+    static String pinToken(final Track track, final PinnableCursorDevice device, final int page) {
+        final String channelId = track.channelId().get();
+        return channelId.isBlank() ? "" : channelId + ":" + device.position().get() + ":" + page + ":" + device.name().get();
+    }
     int pageCount() { return remotes.pageCount().get(); }
     boolean pageAvailable(final int offset) { return pageIndex() + offset <= pageCount(); }
     CursorRemoteControlsPage page(final int offset) { return remotePages.get(offset); }

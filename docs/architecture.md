@@ -37,9 +37,14 @@ idle mixer slots are also omitted.
 
 Pinned pages use one of three project-local views:
 
-- **Large** — 8×1 controls, one page across.
-- **Mid** — 4×2 controls, two pages across.
-- **Small** — 4×2 controls, four pages across.
+- **Large** — one page across, with 8×1 controls when the card has room.
+- **Mid** — up to two pages across, normally with 4×2 controls.
+- **Small** — up to four pages across, normally with 4×2 controls.
+
+The saved-pages container chooses a shared column count for every section. A
+compact card budgets 68 pixels per tile, 4 pixels between tiles, and 8 pixels
+for the frame. Narrow cards wrap before controls would clip. Filled and blank
+cards use the same tile height.
 
 The mixer is optional and can appear above, between, below, or alongside pinned
 pages. Its module width is Full, Half, or Quarter. Sections placed alongside
@@ -50,10 +55,11 @@ or alter the source track, device, or Remote Controls page in Bitwig.
 
 ## Bridge boundary
 
-The HTTP server binds to loopback only. State is read with `GET /v1/state` and
+The desktop HTTP server binds to loopback. State is read with `GET /v1/state` and
 commands are submitted with `POST /v1/command`. Commands from foreign browser
 origins are rejected; query size is bounded; static assets are restricted to the
-bundled `/app/` tree. See [protocol v1](../protocol/v1.md).
+bundled `/app/` tree. Device sharing binds a second listener to the selected
+local interface and requires desktop approval. See [protocol v1](../protocol/v1.md).
 
 ## Source layout
 

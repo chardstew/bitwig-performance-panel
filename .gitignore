@@ -1,3 +1,7 @@
 build/
 dist/
 .DS_Store
+/panel-presets/*
+!/panel-presets/README.md
+/section-presets/*
+!/section-presets/README.md

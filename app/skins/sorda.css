@@ -1,0 +1,207 @@
+@font-face {
+  font-family: "Outfit";
+  src: url("../fonts/Outfit-Latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root[data-skin="sorda"] {
+  --mixer-font: "Outfit", "Avenir Next", var(--font-ui);
+  --mixer-keys: linear-gradient(#404640 0 10%, #2c3128 11% 80%, #171b17 81%);
+  --mixer-key-ink: var(--sorda-print);
+  --mixer-key-radius: 2px;
+  --mixer-panel: var(--sorda-deck);
+  --mixer-strip: #292c28;
+  --mixer-ink: var(--sorda-print);
+  --mixer-accent: #f37056;
+  --mixer-mute: #d2ccb9;
+  --mixer-solo: #79c8c7;
+  --mixer-arm: #ee5949;
+  --sorda-case: #a72e2a;
+  --sorda-deck: #1c1e1d;
+  --sorda-print: #f4ede6;
+}
+
+[data-skin="sorda"] .roids-chassis {
+  background: linear-gradient(155deg, #b93930, var(--sorda-case) 57%, #81231f);
+  border-color: #b96556;
+  box-shadow: inset 0 1px #e48f7499, inset 0 -3px #681c17, 0 12px 28px #0007;
+}
+[data-skin="sorda"] .roids-chassis > .topbar {
+  background: linear-gradient(#b83730, var(--sorda-case));
+  border-top-color: #dd7b66;
+}
+[data-skin="sorda"] .title-block {
+  font-family: "Outfit", "Avenir Next", "Century Gothic", sans-serif;
+}
+[data-skin="sorda"] .title-block h1 {
+  color: var(--sorda-print);
+  font-size: clamp(18px, 1.9vw, 27px);
+  font-weight: 780;
+  line-height: 1.2;
+  letter-spacing: -.055em;
+  text-transform: lowercase;
+}
+[data-skin="sorda"] .title-block p {
+  color: #ffe3d8;
+  font-size: 8px;
+  font-weight: 360;
+  letter-spacing: .4em;
+  text-transform: lowercase;
+}
+@media (any-pointer: coarse) and (700px <= width < 880px) {
+  [data-skin="sorda"][data-paired-client] .topbar:not(.transport-hidden) #panel-title {
+    font-size: clamp(15px, 2.25vw, 19px);
+  }
+  [data-skin="sorda"][data-paired-client] .title-block p { letter-spacing: .25em; }
+}
+[data-skin="sorda"] .roids-chassis .selection > div {
+  background: #282523;
+  border-color: #6d271e;
+}
+
+[data-skin="sorda"] :is(.faceplate, .mixer-channel) {
+  --legend: var(--sorda-print);
+  --mono: "Helvetica Neue", Arial, sans-serif;
+  --accent: var(--track-accent, #ff6d59);
+  --sorda-led: var(--track-accent, #f25143);
+  --sorda-pointer: var(--track-accent, #e9e6d7);
+}
+[data-skin="sorda"] #target { color: var(--sorda-print); }
+[data-skin="sorda"] .faceplate .sections {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+[data-skin="sorda"] .faceplate .sections > section {
+  background: var(--sorda-deck);
+  border: 0;
+  border-radius: 3px;
+  box-shadow: inset 0 1px 0 #101110, inset 0 0 0 1px #181817, 0 1px #f8967773;
+}
+[data-skin="sorda"] :is(.faceplate section h2, .module-header) {
+  background: var(--track-accent, #262825);
+  color: var(--track-ink, var(--sorda-print));
+  border-top-color: var(--track-accent, #a45043);
+  border-bottom-color: #111311;
+  letter-spacing: .09em;
+}
+[data-skin="sorda"] .control { background: none; box-shadow: none; }
+[data-skin="sorda"] output { color: #e1d9d3; font-variant-numeric: tabular-nums; }
+
+[data-skin="sorda"] .dial {
+  --bezel-width: 6px;
+  --scale-width: 3px;
+}
+[data-skin="sorda"] .dial::before {
+  background: #161816;
+  box-shadow: 0 1px #55544c69;
+}
+[data-skin="sorda"] .dial-face {
+  background: linear-gradient(153deg, #494d46, #292d27 49%, #171a16);
+  box-shadow: inset 0 1px #65695e, 1px 3px 2px #0c0e0c;
+}
+[data-skin="sorda"] .dial-cap {
+  position: absolute;
+  inset: 3% 10% 14%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 37% 26%, #50564c, #343b31 66%, #272d25);
+  box-shadow: inset 0 1px #777d7070, inset 0 -1px #1a1f19;
+}
+[data-skin="sorda"] .dial-face::before {
+  background: conic-gradient(from -138deg, #c6c7ba 0 6deg, transparent 6deg 135deg,
+    #c6c7ba 135deg 141deg, transparent 141deg 270deg, #c6c7ba 270deg 276deg, transparent 276deg);
+}
+[data-skin="sorda"] .dial-face::after {
+  inset: 12% 9% 9%;
+  z-index: 1;
+  background: linear-gradient(90deg, #e9e6d7 0 1px, var(--sorda-pointer) 1px) center top / 3px 27% no-repeat,
+    linear-gradient(#191d17, #191d17) center top / 3px 42% no-repeat;
+}
+[data-skin="sorda"] .mixer-dial .dial-face::after { background-size: 1.5px 35%, 2px 46%; }
+[data-skin="sorda"] .dial-face > .dial-arc {
+  /* Light completed segments only. The 270° sweep fits 18 slots at 15° each. */
+  --sorda-start: round(up, var(--pan-start, 0deg), 15deg);
+  --sorda-lit: round(down, var(--pan-end, var(--sweep, 0deg)), 15deg);
+  background: conic-gradient(from -135deg,
+    #50322e 0 var(--sorda-start), var(--sorda-led) var(--sorda-start) var(--sorda-lit),
+    #50322e 0 270deg, transparent 0);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 5.5px), #000 0 calc(100% - 1px), transparent 0),
+    repeating-conic-gradient(from -135deg, transparent 0 2deg, #000 2deg 13deg, transparent 13deg 15deg);
+  mask-composite: intersect;
+}
+
+[data-skin="sorda"] :is(.slide, .volume-control) {
+  --mixer-fader-cap: var(--sorda-thumb);
+  --fader-thumb-height: 14px;
+  --fader-scale-color: #b7b9ad;
+  --fader-scale-width: 5px;
+  --fader-scale-inset: 4px;
+  --fader-meter: #10120f;
+  --sorda-thumb: linear-gradient(#777c72 0 12%, #454a42 12% 43%, var(--accent) 43% 57%, #2d302b 57%);
+}
+[data-skin="sorda"] .fader::-webkit-slider-thumb {
+  width: 19px;
+  margin-block-start: -6px;
+  background: var(--sorda-thumb);
+}
+[data-skin="sorda"] .fader::-moz-range-thumb {
+  width: 19px;
+  background: var(--sorda-thumb);
+}
+
+[data-skin="sorda"] .switch-bank {
+  --sorda-cap: linear-gradient(#3a3e38 0 16%, #242823 18% 80%, #191d18 82%);
+}
+[data-skin="sorda"] .switch-bank button,
+[data-skin="sorda"] .switch-bank button[aria-pressed="true"] {
+  position: relative;
+  background: var(--sorda-cap);
+  border-color: #0c0e0c;
+  color: var(--sorda-print);
+  box-shadow: inset 0 1px #ffffff20, 0 2px 2px #000a;
+}
+[data-skin="sorda"] .switch-bank[data-keypad] button[aria-pressed="true"] {
+  --selected-cap: var(--track-accent, oklch(from var(--sorda-led) max(l, 0.69) c h));
+  background: var(--sorda-led);
+  background: linear-gradient(color-mix(in srgb, var(--selected-cap) 82%, white), var(--selected-cap) 22% 87%,
+    color-mix(in srgb, var(--selected-cap) 73%, #281a18) 88%);
+  color: var(--track-ink, #181713);
+}
+[data-skin="sorda"] .switch-bank:not([data-keypad]) button {
+  --toggle-width: 52px;
+  --toggle-height: 32px;
+  --sorda-led-offset: 15px;
+  --toggle-side-space: calc(2 * var(--sorda-led-offset));
+  border-radius: 3px;
+}
+[data-skin="sorda"] .switch-bank:not([data-keypad]) button::before,
+[data-skin="sorda"] .switch-bank:not([data-keypad]) button::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  margin: 0;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+[data-skin="sorda"] .switch-bank:not([data-keypad]) button::before {
+  inset-inline-start: calc(-1 * var(--sorda-led-offset));
+  width: 12px;
+  height: 11px;
+  border-radius: 2px;
+  background: #151715;
+  box-shadow: inset 0 1px 2px #080908, 0 1px #4c4e47;
+}
+[data-skin="sorda"] .switch-bank:not([data-keypad]) button::after {
+  inset-inline-start: calc(3px - var(--sorda-led-offset));
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #624744, #342321 70%);
+  box-shadow: 0 0 0 1px #0c0d0b;
+}
+[data-skin="sorda"] .switch-bank:not([data-keypad]) button[aria-pressed="true"]::after {
+  background: radial-gradient(circle at 37% 32%, color-mix(in srgb, var(--sorda-led) 65%, #fff0dc), var(--sorda-led) 71%);
+  box-shadow: 0 0 0 1px #160d0c, 0 0 4px var(--sorda-led);
+}

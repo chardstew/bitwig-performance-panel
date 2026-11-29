@@ -18,7 +18,8 @@ final class MixerChannel {
     private final CursorTrack track;
     private final BooleanValue masterMatch;
     private final List<Track> parents = new ArrayList<>();
-    private int meter;
+    private int peakLeft;
+    private int peakRight;
 
     MixerChannel(final ControllerHost host, final int index, final Track masterTrack) {
         this.index = index;
@@ -41,7 +42,8 @@ final class MixerChannel {
         interest(masterMatch);
         prepare(track.volume());
         prepare(track.pan());
-        track.addVuMeterObserver(128, 0, true, value -> meter = value);
+        track.addVuMeterObserver(128, 0, true, value -> peakLeft = value);
+        track.addVuMeterObserver(128, 1, true, value -> peakRight = value);
 
         Track parent = track.createParentTrack(0, 0);
         for (int depth = 0; depth < 8; ++depth) {
@@ -85,7 +87,7 @@ final class MixerChannel {
     boolean solo() { return track.solo().get(); }
     boolean arm() { return track.arm().get(); }
     boolean isMaster() { return masterMatch.get(); }
-    double meter() { return meter / 127.0; }
+    double meter() { return Math.max(peakLeft, peakRight) / 127.0; }
 
     void pinFrom(final Track source) {
         track.selectChannel(source);

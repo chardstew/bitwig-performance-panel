@@ -1,0 +1,168 @@
+@font-face {
+  font-family: "Michroma";
+  src: url("../fonts/Michroma-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+
+:root[data-skin="joop"] {
+  --mixer-font: Arial, sans-serif;
+  --mixer-keys: linear-gradient(#fff3b1 0 8%, #eee090 9% 81%, #b69e47 82%);
+  --mixer-key-ink: #221e11;
+  --mixer-key-radius: 1px;
+  --mixer-panel: var(--joop-deck);
+  --mixer-strip: var(--joop-metal);
+  --mixer-ink: var(--joop-ink);
+  --mixer-accent: var(--joop-print);
+  --mixer-mute: #ffac38;
+  --mixer-solo: var(--joop-blue);
+  --mixer-arm: var(--joop-red);
+  --joop-metal: #303030;
+  --joop-deck: #242321;
+  --joop-ink: #eee8dc;
+  --joop-print: #ff801f;
+  --joop-blue: #47ccff;
+  --joop-red: #ff5148;
+  --vent-finish: repeating-linear-gradient(90deg, transparent 0 2px, #101111 2px 8px, #5c5d56 8px 9px, transparent 9px 12px);
+}
+
+[data-skin="joop"] .roids-chassis {
+  background: linear-gradient(155deg, #2e3033, #1c1d20);
+  box-shadow: inset 2px 0 #6e6f6e, inset -2px 0 #6e6f6e, inset 0 -3px #101112, 0 12px 28px #0007;
+  border-color: #6c6c68;
+}
+[data-skin="joop"] .roids-chassis > .topbar {
+  background: var(--joop-metal);
+  border-top-color: var(--joop-print);
+}
+[data-skin="joop"] .title-block h1 {
+  color: var(--joop-ink);
+  font-family: "Michroma", var(--font-ui);
+  font-size: clamp(12px, 1.24vw, 18px);
+  font-weight: 400;
+  text-transform: uppercase;
+}
+[data-skin="joop"] .title-block p { color: #dec3af; }
+
+[data-skin="joop"] :is(.faceplate, .mixer-channel) {
+  --legend: var(--joop-ink);
+  --mono: Arial, sans-serif;
+  --accent: var(--track-accent, #f47553);
+  --joop-cap: #f3d73e;
+  --joop-lamp: var(--track-accent, var(--joop-red));
+}
+[data-skin="joop"] #target { color: #e2ccbb; }
+[data-skin="joop"] .faceplate .sections {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+[data-skin="joop"] .faceplate .sections > section {
+  background: var(--joop-deck);
+  border: 0;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px #7a7365;
+}
+[data-skin="joop"] :is(.faceplate section h2, .module-header) {
+  background: linear-gradient(var(--track-accent, var(--joop-print)), var(--track-accent, var(--joop-print))) 4px center / calc(100% - 8px) calc(100% - 6px) no-repeat;
+  border-top-color: transparent;
+  border-bottom-color: transparent;
+  color: var(--track-ink, #2b211a);
+}
+[data-skin="joop"] .module-header { background: var(--joop-print); }
+[data-skin="joop"] .control { background: none; box-shadow: none; }
+[data-skin="joop"] .control:has(> .switch-bank:not([data-keypad], [hidden])) > output {
+  color: var(--joop-ink);
+  font-weight: 700;
+  letter-spacing: .08em;
+}
+[data-skin="joop"] .dial { --bezel-width: 3px; --scale-width: 4px; }
+[data-skin="joop"] .dial::before { background: #151515; }
+[data-skin="joop"] .dial-face {
+  background: linear-gradient(#303130, #181919 52%, #0c0d0d);
+  box-shadow: inset 0 1px #686864, inset 0 -2px #0d0e0e, 0 3px 3px #000b;
+}
+[data-skin="joop"] .dial-cap {
+  position: absolute;
+  inset: 6% 6% 11%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 38% 21%, #414241, #292a29 57%, #1b1c1c);
+  box-shadow: inset 0 1px #555652, inset 0 -1px #1b1c1b, 0 2px 1px #0a0b0b;
+}
+[data-skin="joop"] .dial-face::before {
+  background: repeating-conic-gradient(from -137deg, #bdb5a7 0 4deg, transparent 4deg 45deg);
+}
+[data-skin="joop"] .dial-face::after {
+  inset: 8%;
+  z-index: 1;
+  background: linear-gradient(var(--joop-lamp), var(--joop-lamp)) center 6% / 3px 27% no-repeat;
+}
+[data-skin="joop"] .mixer-dial .dial-face::after { background-size: 1.5px 37%; }
+[data-skin="joop"] .dial-arc { display: none; }
+
+[data-skin="joop"] :is(.slide, .volume-control) {
+  --mixer-fader-cap: var(--joop-thumb);
+  --fader-thumb-height: 17px;
+  --fader-scale-width: 14px;
+  --fader-scale-color: #d3c8ba;
+  --fader-meter: #111210;
+  --joop-thumb: linear-gradient(#c4c3b8 0 8%, #454741 8% 44%, var(--track-accent, #d7cdb6) 44% 56%, #252624 56% 87%, #171815 87%);
+}
+[data-skin="joop"] .fader::-webkit-slider-thumb {
+  width: 24px;
+  margin-block-start: -8.5px;
+  background: var(--joop-thumb);
+}
+[data-skin="joop"] .fader::-moz-range-thumb {
+  width: 24px;
+  background: var(--joop-thumb);
+}
+
+[data-skin="joop"] .switch-bank[data-keypad] { --joop-cap: #d5cbb0; }
+[data-skin="joop"] .control:nth-child(3n + 2 of .control:has(.switch-bank:not([data-keypad], [hidden]) > button)) .switch-bank {
+  --joop-cap: #6bdd43;
+}
+[data-skin="joop"] .control:nth-child(3n of .control:has(.switch-bank:not([data-keypad], [hidden]) > button)) .switch-bank {
+  --joop-cap: var(--joop-blue);
+}
+[data-skin="joop"] .switch-bank button,
+[data-skin="joop"] .switch-bank[data-keypad] button[aria-pressed="true"] {
+  background: linear-gradient(color-mix(in srgb, var(--joop-cap) 84%, white), var(--joop-cap) 32%);
+  color: var(--track-ink, #241c19);
+  border-color: #131111;
+  box-shadow: inset 0 1px #fff8, inset 0 -2px #0003, 0 2px 3px #0009;
+}
+[data-skin="joop"] .switch-bank[data-keypad] button[aria-pressed="true"] {
+  --joop-cap: var(--track-accent, var(--joop-blue));
+}
+[data-skin="joop"] .switch-bank:not([data-keypad]) button,
+[data-skin="joop"] .switch-bank:not([data-keypad]) button[aria-pressed="true"] {
+  position: relative;
+  --toggle-width: 34px;
+  --toggle-height: 41px;
+  border-color: #131111;
+  background: linear-gradient(#0002 0 28%, #fff2 29% 32%, transparent 33%), var(--joop-cap);
+}
+[data-skin="joop"] .faceplate[data-track-color] .switch-bank:not([data-keypad]) button {
+  --joop-cap: #d5cbb0;
+}
+[data-skin="joop"] .faceplate[data-track-color] .switch-bank:not([data-keypad]) button[aria-pressed="true"] {
+  --joop-cap: var(--track-accent);
+}
+[data-skin="joop"] .switch-bank:not([data-keypad]) button::before {
+  --compact-led-display: block;
+  position: absolute;
+  inset: 4px 0 auto;
+  width: 7px;
+  height: 7px;
+  margin: auto;
+  border-radius: 50%;
+  background: radial-gradient(circle at 39% 34%, #785849, #352720 72%);
+  box-shadow: 0 0 0 1px #221710b3, inset 0 1px 2px #0009;
+}
+[data-skin="joop"] .switch-bank:not([data-keypad]) button[aria-pressed="true"]::before {
+  background: radial-gradient(ellipse at 42% 30%, color-mix(in srgb, var(--joop-lamp) 58%, #fff3dc), var(--joop-lamp) 71%);
+  box-shadow: 0 0 0 1px #4e2b1f, 0 0 5px var(--joop-lamp);
+}
+[data-skin="joop"] .mixer-buttons button:not(.active) {
+  background: linear-gradient(#e7d494 0 8%, #c6b375 9% 81%, #8a784c 82%);
+}

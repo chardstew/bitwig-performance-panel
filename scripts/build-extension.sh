@@ -2,7 +2,6 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-WORKSPACE_DIR="$(cd "$ROOT_DIR/.." && pwd)"
 API_VERSION="21"
 API_CACHE="$ROOT_DIR/build/dependencies/extension-api-$API_VERSION.jar"
 API_URL="https://maven.bitwig.com/com/bitwig/extension-api/$API_VERSION/extension-api-$API_VERSION.jar"
@@ -27,8 +26,6 @@ if [[ -n "${BITWIG_EXTENSION_API_JAR:-}" && -f "$BITWIG_EXTENSION_API_JAR" ]]; t
   API_JAR="$BITWIG_EXTENSION_API_JAR"
 elif [[ -f "$API_CACHE" ]]; then
   API_JAR="$API_CACHE"
-elif [[ -f "$WORKSPACE_DIR/extensions/chxrdmoss/.m2/com/bitwig/extension-api/$API_VERSION/extension-api-$API_VERSION.jar" ]]; then
-  API_JAR="$WORKSPACE_DIR/extensions/chxrdmoss/.m2/com/bitwig/extension-api/$API_VERSION/extension-api-$API_VERSION.jar"
 else
   command -v curl >/dev/null 2>&1 || { echo "curl is required to download the Bitwig Extension API." >&2; exit 1; }
   mkdir -p "$(dirname "$API_CACHE")"

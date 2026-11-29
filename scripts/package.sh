@@ -13,6 +13,10 @@ cp "$ROOT_DIR/build/extension/PerformancePanel.bwextension" "$DIST_DIR/package/"
 cp "$ROOT_DIR/CHANGELOG.md" "$DIST_DIR/package/"
 cp "$ROOT_DIR/LICENSE" "$DIST_DIR/package/"
 cp "$ROOT_DIR/README.md" "$DIST_DIR/package/"
+for folder in panel-presets section-presets; do
+  mkdir -p "$DIST_DIR/package/$folder"
+  cp "$ROOT_DIR/$folder/README.md" "$DIST_DIR/package/$folder/"
+done
 (
   cd "$DIST_DIR/package"
   zip -q -r "$DIST_DIR/PerformancePanel-$VERSION.zip" .

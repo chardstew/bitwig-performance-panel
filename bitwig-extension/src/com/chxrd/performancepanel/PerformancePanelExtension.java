@@ -27,6 +27,12 @@ import com.bitwig.extension.controller.api.Transport;
 
 public final class PerformancePanelExtension extends ControllerExtension {
     private enum RemoteSource { DEVICE, PROJECT }
+    private enum JumpStage { TRACK, DEVICE, PAGE, CONFIRM }
+    private record PageJump(SavedRemoteBank bank, String token, JumpStage stage, long deadline, boolean superseding) {
+        PageJump advance(final JumpStage next) {
+            return new PageJump(bank, token, next, deadline, superseding);
+        }
+    }
 
     static final int REMOTE_COUNT = 8;
     static final int PAGE_STACK_COUNT = 4;
@@ -39,6 +45,7 @@ public final class PerformancePanelExtension extends ControllerExtension {
     private final ControllerHost host;
     private final ConcurrentLinkedQueue<Command> commands = new ConcurrentLinkedQueue<>();
     private CursorTrack track;
+    private List<Track> trackParents;
     private TrackBank trackBank;
     private TrackBank effectTrackBank;
     private MasterTrack masterTrack;
@@ -67,8 +74,12 @@ public final class PerformancePanelExtension extends ControllerExtension {
     private SettableEnumValue mixerWidth;
     private SettableEnumValue mixerPosition;
     private SettableStringValue sectionOrder;
+    private SettableStringValue projectSections;
+    private final String projectSectionsSession = java.util.UUID.randomUUID().toString();
+    private int projectSectionsRevision;
     private SettableStringValue panelTitle;
     private SettableStringValue panelSubtitle;
+    private SettableStringValue panelSkin;
     private Transport transport;
     private Application application;
     private BeatTimeFormatter positionFormatter;
@@ -78,6 +89,7 @@ public final class PerformancePanelExtension extends ControllerExtension {
     private volatile String stateJson = "{\"protocol\":1,\"connected\":false}";
     private int syncedRemotePage = -1;
     private RemoteSource remoteSource = RemoteSource.DEVICE;
+    private PageJump pageJump;
 
     PerformancePanelExtension(
         final PerformancePanelExtensionDefinition definition,
@@ -89,7 +101,9 @@ public final class PerformancePanelExtension extends ControllerExtension {
     @Override
     public void init() {
         track = host.createCursorTrack("performance-panel-track", "Performance Panel Track", 0, 0, true);
+        trackParents = SavedRemoteBank.observeTrackParents(track);
         interest(track.color());
+        interest(track.exists());
         device = track.createCursorDevice(
             "performance-panel-device",
             "Performance Panel Device",
@@ -127,10 +141,15 @@ public final class PerformancePanelExtension extends ControllerExtension {
             "Mixer Position", "Performance Panel", new String[] {"Top", "Mid", "Bottom", "Banks"}, "Mid");
         sectionOrder = host.getDocumentState().getStringSetting(
             "Compact Section Order", "Performance Panel", 512, defaultSectionOrder());
+        projectSections = host.getDocumentState().getStringSetting(
+            "Project Sections", "Performance Panel", 256 * 1024, "");
+        if (projectSections instanceof com.bitwig.extension.controller.api.Setting setting) setting.hide();
+        interest(projectSections);
         panelTitle = host.getDocumentState().getStringSetting(
             "Panel Name", "Performance Panel", 48, "Performance Panel");
         panelSubtitle = host.getDocumentState().getStringSetting(
             "Subtitle", "Performance Panel", 64, "BITWIG PERFORMANCE SURFACE");
+        panelSkin = host.getPreferences().getStringSetting("Skin", "Performance Panel", 32, "");
         interest(includeGroups);
         interest(includeEffectTracks);
         interest(includeMasterTrack);
@@ -147,6 +166,7 @@ public final class PerformancePanelExtension extends ControllerExtension {
         interest(sectionOrder);
         interest(panelTitle);
         interest(panelSubtitle);
+        interest(panelSkin);
         interest(transport.isPlaying());
         interest(transport.isArrangerRecordEnabled());
         interest(transport.isArrangerLoopEnabled());
@@ -240,6 +260,7 @@ public final class PerformancePanelExtension extends ControllerExtension {
     private void bridgeTick() {
         if (!running) return;
         drainCommands();
+        advancePageJump();
         if (server.consumeStateRequest()) refreshState();
         host.scheduleTask(this::bridgeTick, 50);
     }
@@ -264,7 +285,18 @@ public final class PerformancePanelExtension extends ControllerExtension {
     private void execute(final Command command) {
         try {
             switch (command.action()) {
-                case "set-remote" -> setNormalized(remote(command.page(), command.index()), command.value());
+                case "previous-page", "next-page", "set-remote-source",
+                    "previous-track", "next-track", "previous-device", "next-device" -> pageJump = null;
+                default -> { }
+            }
+            switch (command.action()) {
+                case "set-remote" -> {
+                    final String token = remoteSource == RemoteSource.PROJECT
+                        ? "project:" + (activeRemotes().selectedPageIndex().get() + 1) : selectedPinToken();
+                    if (command.text().isEmpty() || command.text().equals(token)) {
+                        setNormalized(remote(command.page(), command.index()), command.value());
+                    }
+                }
                 case "previous-page" -> activeRemotes().selectPreviousPage(true);
                 case "next-page" -> activeRemotes().selectNextPage(true);
                 case "set-remote-source" -> remoteSource = command.value() >= 0.5
@@ -274,11 +306,15 @@ public final class PerformancePanelExtension extends ControllerExtension {
                 case "next-track" -> navigateTrack(1);
                 case "previous-device" -> navigateDevice(-1);
                 case "next-device" -> navigateDevice(1);
-                case "add-bank" -> saveCurrentBank(command.bank());
+                case "add-bank" -> saveCurrentBank(command.bank(), command.text());
+                case "open-bank" -> openSavedPage(command.bank(), command.text());
                 case "release-bank" -> savedBank(command.bank()).release();
-                case "set-bank-remote" -> setNormalized(
-                    savedBank(command.bank()).remote(command.page(), command.index()),
-                    command.value());
+                case "set-bank-remote" -> {
+                    final var bank = savedBank(command.bank());
+                    if (command.text().isEmpty() || (bank.isPinned() && bank.exists() && command.text().equals(bank.pinToken()))) {
+                        setNormalized(bank.remote(command.page(), command.index()), command.value());
+                    }
+                }
                 case "set-include-groups" -> includeGroups.set(command.value() >= 0.5);
                 case "set-include-effect-tracks" -> includeEffectTracks.set(command.value() >= 0.5);
                 case "set-include-master-track" -> includeMasterTrack.set(command.value() >= 0.5);
@@ -293,6 +329,14 @@ public final class PerformancePanelExtension extends ControllerExtension {
                 case "set-mixer-width" -> setMixerWidth(command.value());
                 case "set-mixer-position" -> setMixerPosition(command.value());
                 case "set-section-order" -> sectionOrder.set(command.text());
+                case "set-project-sections" -> {
+                    final String update = command.text();
+                    if (update.startsWith(projectSectionsSession + "\n")
+                            && (command.index() < 0 || command.index() == projectSectionsRevision)) {
+                        projectSections.set(update.substring(projectSectionsSession.length() + 1));
+                        projectSectionsRevision++;
+                    }
+                }
                 case "add-mixer-track" -> addMixerTrack(track);
                 case "add-mixer-all" -> addAllMixerTracks();
                 case "release-mixer-track" -> mixerChannel(command.index()).release();
@@ -305,6 +349,12 @@ public final class PerformancePanelExtension extends ControllerExtension {
                 case "set-mixer-arm" -> mixerChannel(command.index()).setArm(command.value() >= 0.5);
                 case "set-panel-title" -> panelTitle.set(command.text().trim());
                 case "set-panel-subtitle" -> panelSubtitle.set(command.text().trim());
+                case "set-panel-skin" -> {
+                    final String skin = command.text();
+                    if (skin.matches("[a-z0-9-]{1,32}") && (command.index() != 0 || panelSkin.get().isEmpty())) {
+                        panelSkin.set(skin);
+                    }
+                }
                 case "transport-play" -> transport.play();
                 case "transport-stop" -> transport.stop();
                 case "transport-record" -> transport.record();
@@ -369,6 +419,7 @@ public final class PerformancePanelExtension extends ControllerExtension {
     }
 
     private void addMixerTrack(final Track source) {
+        if (!source.exists().get()) return;
         final String sourceId = source.channelId().get();
         if (!sourceId.isBlank()) {
             for (final MixerChannel channel : mixerChannels) {
@@ -388,16 +439,13 @@ public final class PerformancePanelExtension extends ControllerExtension {
         final List<MixerChannel> available = new ArrayList<>();
         final var pinnedIds = new java.util.HashSet<String>();
         for (final MixerChannel channel : mixerChannels) {
-            if (channel.isPinned()) {
-                if (!channel.channelId().isBlank()) pinnedIds.add(channel.channelId());
-            } else {
-                available.add(channel);
-            }
+            if (channel.isPinned()) pinnedIds.add(channel.channelId());
+            else available.add(channel);
         }
         int slot = 0;
         for (final TrackEntry entry : navigableTrackEntries()) {
             final String id = entry.track().channelId().get();
-            if (!id.isBlank() && !pinnedIds.add(id)) continue;
+            if (id.isBlank() || !pinnedIds.add(id)) continue;
             if (slot >= available.size()) return;
             available.get(slot++).pinFrom(entry.track());
         }
@@ -474,24 +522,68 @@ public final class PerformancePanelExtension extends ControllerExtension {
         return -1;
     }
 
-    private int selectedNavigableTrackIndex() {
-        final int index = selectedTrackEntryIndex(navigableTrackEntries());
-        return index < 0 ? 0 : index + 1;
-    }
-
-    private int navigableTrackCount() {
-        return navigableTrackEntries().size();
-    }
-
     private SavedRemoteBank savedBank(final int index) {
         if (index < 0 || index >= savedBanks.size()) throw new IllegalArgumentException("Saved bank index out of range");
         return savedBanks.get(index);
     }
 
-    private void saveCurrentBank(final int requestedIndex) {
+    private String selectedPinToken() {
+        return SavedRemoteBank.pinToken(track, device, remotes.selectedPageIndex().get() + 1);
+    }
+
+    private void openSavedPage(final int index, final String token) {
+        final SavedRemoteBank bank = savedBank(index);
+        if (token.isBlank() || !bank.isPinned() || !bank.exists() || !token.equals(bank.pinToken())) return;
+        pageJump = new PageJump(bank, token, JumpStage.TRACK, System.nanoTime() + 1_500_000_000L, pageJump != null);
+    }
+
+    private void advancePageJump() {
+        final PageJump jump = pageJump;
+        if (jump == null) return;
+        try {
+            final SavedRemoteBank bank = jump.bank();
+            if (System.nanoTime() >= jump.deadline() || !bank.isPinned() || !bank.exists()
+                || !jump.token().equals(bank.pinToken())) {
+                pageJump = null;
+                return;
+            }
+            final boolean onTrack = bank.track().channelId().get().equals(track.channelId().get());
+            final int targetPage = bank.pageIndex();
+            final boolean onDevice = jump.token().equals(SavedRemoteBank.pinToken(track, device, targetPage));
+            switch (jump.stage()) {
+                case TRACK -> {
+                    if (!onTrack || jump.superseding()) track.selectChannel(bank.track());
+                    pageJump = jump.advance(JumpStage.DEVICE);
+                }
+                case DEVICE -> {
+                    if (!onTrack) return;
+                    if (!onDevice || jump.superseding()) device.selectDevice(bank.device());
+                    pageJump = jump.advance(JumpStage.PAGE);
+                }
+                case PAGE -> {
+                    if (!onDevice || targetPage < 1 || targetPage > remotes.pageCount().get()) return;
+                    final var index = remotes.selectedPageIndex();
+                    if (index.get() != targetPage - 1) index.set(targetPage - 1);
+                    pageJump = jump.advance(JumpStage.CONFIRM);
+                }
+                case CONFIRM -> {
+                    if (!jump.token().equals(selectedPinToken())) return;
+                    remoteSource = RemoteSource.DEVICE;
+                    pageJump = null;
+                }
+            }
+        } catch (final RuntimeException error) {
+            pageJump = null;
+            host.errorln("Performance Panel page jump failed: " + error.getMessage());
+        }
+    }
+
+    private void saveCurrentBank(final int requestedIndex, final String expectedToken) {
         if (remoteSource == RemoteSource.PROJECT) return;
         if (requestedIndex >= 0) {
-            savedBank(requestedIndex).pinDeviceFrom(remotes);
+            final SavedRemoteBank bank = savedBank(requestedIndex);
+            if (!expectedToken.isEmpty() && (bank.isPinned() || !expectedToken.equals(selectedPinToken()))) return;
+            bank.pinDeviceFrom(remotes);
             return;
         }
         for (final SavedRemoteBank bank : savedBanks) {
@@ -507,9 +599,14 @@ public final class PerformancePanelExtension extends ControllerExtension {
         syncRemotePages(remotePages, remotes);
         final CursorRemoteControlsPage activeRemotes = activeRemotes();
         final List<CursorRemoteControlsPage> activeRemotePages = activeRemotePages();
+        final List<TrackEntry> navigationTracks = navigableTrackEntries();
         final StringBuilder json = new StringBuilder(8192);
-        json.append("{\"protocol\":1,\"connected\":true,");
+        json.append("{\"protocol\":1,\"connected\":true,\"pageJump\":true,");
         field(json, "build", PerformancePanelExtensionDefinition.VERSION);
+        json.append(',');
+        field(json, "projectSectionsSession", projectSectionsSession).append(',');
+        json.append("\"projectSectionsRevision\":").append(projectSectionsRevision).append(',');
+        field(json, "projectSections", projectSections.get());
         json.append(",\"host\":{");
         field(json, "product", host.getHostProduct()).append(',');
         field(json, "version", host.getHostVersion()).append(',');
@@ -517,11 +614,13 @@ public final class PerformancePanelExtension extends ControllerExtension {
 
         json.append(",\"selected\":{");
         field(json, "source", remoteSource == RemoteSource.PROJECT ? "project" : "device").append(',');
+        field(json, "pinToken", remoteSource == RemoteSource.PROJECT ? "" : selectedPinToken()).append(',');
         field(json, "track", text(track.name().get())).append(',');
+        field(json, "trackPath", SavedRemoteBank.trackPath(track, trackParents)).append(',');
         final var selectedTrackColor = track.color().get();
         field(json, "trackColor", selectedTrackColor == null ? "" : selectedTrackColor.toHex()).append(',');
-        json.append("\"trackIndex\":").append(selectedNavigableTrackIndex()).append(',');
-        json.append("\"trackCount\":").append(navigableTrackCount()).append(',');
+        json.append("\"trackIndex\":").append(selectedTrackEntryIndex(navigationTracks) + 1).append(',');
+        json.append("\"trackCount\":").append(navigationTracks.size()).append(',');
         field(json, "device", text(device.name().get())).append(',');
         json.append("\"deviceIndex\":").append(matchedIndex(deviceMatches, device.position().get())).append(',');
         json.append("\"deviceCount\":").append(deviceBank.itemCount().get()).append(',');
@@ -549,7 +648,8 @@ public final class PerformancePanelExtension extends ControllerExtension {
         field(json, "mixerPosition", mixerPosition.get().toLowerCase(Locale.ROOT)).append(',');
         field(json, "sectionOrder", sectionOrder.get()).append(',');
         field(json, "panelTitle", panelTitle.get()).append(',');
-        field(json, "panelSubtitle", panelSubtitle.get()).append('}');
+        field(json, "panelSubtitle", panelSubtitle.get()).append(',');
+        field(json, "panelSkin", panelSkin.get()).append('}');
 
         json.append(",\"transport\":{");
         json.append("\"playing\":").append(transport.isPlaying().get()).append(',');
@@ -591,6 +691,7 @@ public final class PerformancePanelExtension extends ControllerExtension {
             field(json, "trackColor", text(bank.trackColor())).append(',');
             field(json, "device", text(bank.deviceName())).append(',');
             field(json, "page", text(bank.pageName())).append(',');
+            field(json, "pinToken", bank.pinToken()).append(',');
             json.append("\"pageIndex\":").append(bank.pageIndex()).append(',');
             json.append("\"pageCount\":").append(bank.pageCount()).append(',');
             json.append("\"remotes\":[");
@@ -617,7 +718,7 @@ public final class PerformancePanelExtension extends ControllerExtension {
             field(json, "path", text(channel.path())).append(',');
             field(json, "color", text(channel.color())).append(',');
             field(json, "kind", mixerTrackKind(channel)).append(',');
-            json.append("\"trackNumber\":").append(mixerTrackNumber(channel)).append(',');
+            json.append("\"trackNumber\":").append(mixerTrackNumber(channel, navigationTracks)).append(',');
             json.append("\"volume\":").append(format(channel.volume())).append(',');
             field(json, "volumeDisplay", text(channel.volumeDisplay())).append(',');
             json.append("\"pan\":").append(format(channel.pan())).append(',');
@@ -728,9 +829,8 @@ public final class PerformancePanelExtension extends ControllerExtension {
         }
         return fallback + 1;
     }
-    private int mixerTrackNumber(final MixerChannel channel) {
+    private int mixerTrackNumber(final MixerChannel channel, final List<TrackEntry> entries) {
         final String channelId = channel.channelId();
-        final List<TrackEntry> entries = navigableTrackEntries();
         if (!channelId.isBlank()) {
             for (int index = 0; index < entries.size(); ++index) {
                 if (channelId.equals(entries.get(index).track().channelId().get())) return index + 1;

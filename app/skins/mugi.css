@@ -1,0 +1,219 @@
+@font-face {
+  font-family: "Oxanium";
+  src: url("/app/fonts/Oxanium-Variable.ttf") format("truetype");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Panel shell */
+:root[data-skin="mugi"] {
+  --mugi-wood: linear-gradient(#1d110d45, #1d110d45), url("../roids/walnut-veneer.jpg") center / cover;
+  --mixer-font: Futura, "Avenir Next", system-ui, sans-serif;
+  --mixer-keys: linear-gradient(#555f55 0 8%, #333a32 9% 80%, #1b1f1a 81%);
+  --mixer-key-ink: #e2e3dc;
+  --mixer-key-radius: 2px;
+  --mixer-panel: #252923;
+  --mixer-strip: #333a32;
+  --mixer-ink: #e2e3dc;
+  --mixer-accent: #e9a469;
+  --mixer-mute: #d6af79;
+  --mixer-solo: #8eb8c9;
+  --mixer-arm: #df877b;
+  --mugi-control: #c6c3ac;
+  --mugi-slate: #40586a;
+}
+
+[data-skin="mugi"] .roids-chassis {
+  background: linear-gradient(#323536, #27292a);
+  border-color: #555957;
+  box-shadow: inset 0 1px #b9bbb633, inset 0 -3px #101112, 0 12px 28px #0007;
+}
+[data-skin="mugi"] .roids-chassis > .topbar {
+  border-top-color: var(--roids-accent, #c1c2ba);
+}
+[data-skin="mugi"] .title-block h1 {
+  color: #d5e5df;
+  font-family: "Oxanium", Futura, var(--font-ui);
+  font-size: clamp(17px, 1.45vw, 23px);
+  font-weight: 700;
+  letter-spacing: -.02em;
+  text-transform: uppercase;
+}
+@supports (-webkit-text-stroke: 1px black) {
+  [data-skin="mugi"] .title-block h1 {
+    color: transparent;
+    -webkit-text-stroke: .75px #d5e5df;
+  }
+}
+[data-skin="mugi"] .title-block p {
+  color: #e2e3dc;
+  font-family: "Oxanium", Futura, var(--font-ui);
+  font-weight: 700;
+  letter-spacing: .09em;
+}
+
+/* Shared hardware controls */
+[data-skin="mugi"] :is(.faceplate, .mixer-channel) {
+  --legend: #e5decb;
+  --hardware-well: #141617;
+  --scale-ink: #dadcd4;
+  --indicator-ink: #d5d5cb;
+  --analog-red: #c6443e;
+  --accent: var(--mugi-control);
+  --analog-legend-font: Futura, "Avenir Next", system-ui, sans-serif;
+}
+[data-skin="mugi"] .faceplate[data-section-color="0"] {
+  --mugi-header: #8abd66;
+  --mugi-header-ink: #211b16;
+}
+[data-skin="mugi"] .faceplate[data-section-color="1"] {
+  --mugi-header: #77b8ce;
+  --mugi-header-ink: #211b16;
+}
+[data-skin="mugi"] .faceplate[data-section-color="2"] {
+  --mugi-header: #d9d86d;
+  --mugi-header-ink: #211b16;
+}
+[data-skin="mugi"] :is(.faceplate section h2, .module-header) {
+  background: var(--track-accent, var(--mugi-header, var(--mugi-slate)));
+  border-top-color: var(--track-accent, var(--mugi-header, var(--mugi-slate)));
+  color: var(--track-ink, var(--mugi-header-ink, #f6f0e3));
+  font-family: var(--mixer-font);
+}
+[data-skin="mugi"] #target {
+  color: var(--legend);
+  font-family: var(--analog-legend-font);
+}
+[data-skin="mugi"] :is(.sections .row, .mixer-grid) {
+  background: var(--mugi-wood);
+  box-shadow: inset 0 1px 3px #17110ecc;
+}
+[data-skin="mugi"][data-controls-only] .sections > section { background: var(--mugi-wood); }
+[data-skin="mugi"][data-controls-only] .sections .row { background: transparent; }
+[data-skin="mugi"] .mixer-channel { background: #1d110d38; }
+[data-skin="mugi"] .control {
+  background: transparent;
+  box-shadow: none;
+}
+[data-skin="mugi"] .control .label {
+  color: var(--legend);
+  font-family: var(--analog-legend-font);
+  font-weight: 600;
+  letter-spacing: .055em;
+}
+[data-skin="mugi"] .control :is(.label, output) {
+  text-shadow: 0 1px 2px #180d08;
+}
+[data-skin="mugi"] output {
+  color: var(--legend);
+  font-family: "Avenir Next", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+[data-skin="mugi"] .dial { --scale-width: 4px; }
+[data-skin="mugi"] .dial::before { box-shadow: inset 0 1px 3px #000; }
+[data-skin="mugi"] .dial-face {
+  background: #141715;
+}
+[data-skin="mugi"] .dial-face::before {
+  background: repeating-conic-gradient(from -136deg, var(--scale-ink) 0 2deg, transparent 2deg 33.75deg);
+}
+[data-skin="mugi"] .dial-face::after {
+  inset: 0;
+  transform-origin: 50% 53%;
+  background:
+    linear-gradient(var(--indicator-ink), var(--indicator-ink)) center 5% / 2px 19% no-repeat,
+    linear-gradient(155deg, #6a716a, #414841 44%, #262c27 83%);
+  clip-path: polygon(45% 0, 55% 0, 59% 21%, 62% 27%, 75% 32%, 85% 42%,
+    89% 55%, 87% 70%, 79% 82%, 66% 91%, 50% 94%, 34% 91%, 21% 82%,
+    13% 70%, 11% 55%, 15% 42%, 25% 32%, 38% 27%, 41% 21%);
+}
+[data-skin="mugi"] .dial-cap {
+  position: absolute;
+  z-index: 1;
+  inset: 26% 23% 20%;
+  border: 1px solid #9da49c;
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(circle, #f5f8ed0f 0 .4px, transparent .7px 1.3px),
+    conic-gradient(from 20deg, #a7aaa4, #d9dcd3 65deg, #858a86 128deg, #bcc1b9 213deg, #777e78 285deg, #a7aaa4);
+  box-shadow: inset 0 1px #fff7, 0 1px 2px #111;
+}
+[data-skin="mugi"] .switch-bank:not([data-keypad]) button {
+  --accent: var(--track-accent, #f45c2d);
+  --lens: color-mix(in srgb, var(--accent) 34%, #191214);
+  --emitter: transparent;
+  position: relative;
+  isolation: isolate;
+  --toggle-width: 42px;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 3px;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--lens), #e1cabe 20%), var(--lens) 43%, #241719);
+  color: var(--legend);
+  font-family: var(--analog-legend-font);
+  font-size: .58rem;
+  letter-spacing: .04em;
+  text-shadow: 0 1px 2px #130c0a, 0 0 3px #130c0a;
+  box-shadow: inset 0 1px #ffffff59, inset 1px 0 #ffffff26, inset 0 -3px #0007, 0 2px 2px #0009;
+}
+[data-skin="mugi"] .switch-bank:not([data-keypad]) button[aria-pressed="true"] {
+  --lens: var(--track-accent, color-mix(in srgb, var(--accent) 76%, #211416));
+  --emitter: color-mix(in srgb, var(--accent) 48%, #fff2dc);
+  background: linear-gradient(155deg, color-mix(in srgb, var(--lens), #fff 20%), var(--lens) 60%, color-mix(in srgb, var(--lens), #1b1215 26%));
+  filter: brightness(1.25);
+}
+[data-skin="mugi"] .switch-bank:not([data-keypad]) button[aria-pressed="true"]:hover:enabled { filter: brightness(1.37); }
+[data-skin="mugi"] .switch-bank:not([data-keypad]) button::before,
+[data-skin="mugi"] .switch-bank:not([data-keypad]) button[aria-pressed="true"]::before {
+  position: absolute;
+  inset: 15% 14% 19%;
+  z-index: -1;
+  width: auto;
+  height: auto;
+  margin: 0;
+  border-radius: 3px;
+  background:
+    radial-gradient(ellipse at 30% 26%, var(--emitter), transparent 43%),
+    conic-gradient(from 45deg, #fff2 0 90deg, #0001 90deg 180deg, #0004 180deg 270deg, #fff0 270deg) 0 0 / 5px 5px,
+    var(--lens);
+  box-shadow: inset 0 1px 2px #190e0d75, 0 1px #ffffff40;
+}
+[data-skin="mugi"] .switch-bank:not([data-keypad]) button[aria-pressed="true"]::before {
+  box-shadow: inset 0 1px 2px #190e0d75, inset 0 -1px #fff2d844, 0 1px #ffffff40;
+}
+[data-skin="mugi"] :is(.slide, .volume-control) {
+  --mixer-fader-cap: linear-gradient(#60635f, #2c2f2d 42%, var(--indicator-ink) 43% 57%, #232624 58%, #111312);
+  --accent: var(--mugi-control);
+  --fader-thumb-height: 18px;
+  --fader-scale-width: 9px;
+  --fader-scale-inset: 4px;
+  --fader-scale-color: var(--scale-ink);
+  --fader-scale-surface: var(--hardware-well);
+}
+[data-skin="mugi"] .slide::before {
+  width: min(100%, 46px);
+  border-radius: 2px;
+  box-shadow: inset 0 1px 3px #000;
+}
+[data-skin="mugi"] .faceplate .control .fader::-webkit-slider-thumb {
+  width: 27px;
+  margin-block-start: -10px;
+  background: var(--mixer-fader-cap);
+}
+[data-skin="mugi"] .faceplate .control .fader::-moz-range-thumb {
+  width: 27px;
+  background: var(--mixer-fader-cap);
+}
+[data-skin="mugi"] .switch-bank[data-keypad] { --accent: var(--track-accent, var(--analog-red)); }
+[data-skin="mugi"] .switch-bank[data-keypad] button {
+  background: var(--legend);
+  color: #232421;
+  font-family: var(--analog-legend-font);
+  box-shadow: inset 0 1px #fff8, inset 0 -2px #0003, 0 1px 1px #0009;
+}
+[data-skin="mugi"] .switch-bank[data-keypad] button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--track-ink, var(--legend));
+  box-shadow: inset 0 1px #19191966, 0 1px 1px #0009;
+}

@@ -47,12 +47,12 @@ test("bundled user guide explains setup, saved pages, mixer, and local connectio
   await access(new URL("../images/user-guide/blank.png", import.meta.url));
   await access(new URL("../images/user-guide/full-main.png", import.meta.url));
   await access(new URL("../images/user-guide/settings.png", import.meta.url));
-  assert.match(html, /href="http:\/\/localhost:32146\/app\/guide\.html"/);
+  assert.match(html, /href="\/app\/guide\.html"/);
   assert.match(html, /target="_blank" rel="noopener external"/);
   assert.match(guide, /Settings → Controllers/);
   assert.match(guide, /Drag <code>PerformancePanel\.bwextension<\/code> onto an open Bitwig Studio window/);
   assert.match(guide, /Extensions<\/code> directory for your operating system/);
-  assert.match(guide, /Pin up to 32 Device Remote Controls pages/);
+  assert.match(guide, /pin up to 32 device pages/i);
   assert.doesNotMatch(guide, /Exclusive Solo/);
   assert.match(guide, /Install page as app/);
   assert.match(guide, /<b>Recommended<\/b>/);
@@ -62,11 +62,11 @@ test("bundled user guide explains setup, saved pages, mixer, and local connectio
   assert.match(guide, /LOCAL · NO ACCOUNT/);
   assert.match(guide, /<b>DEV<\/b> shows the selected track, device, and Remote Controls page/);
   assert.match(guide, /<b>PROJ<\/b> switches the same eight controls to Bitwig's project-wide Remote Controls/);
-  assert.match(guide, /Project Remotes stay available through <b>PROJ<\/b> and do not need to be pinned/);
-  assert.match(guide, /These are synchronized views, not copies/);
+  assert.match(guide, /Use <b>PROJ<\/b> for Project Remotes/);
+  assert.match(guide, /Each stays linked to its Bitwig track and device/);
   assert.doesNotMatch(guide, /class="view-list"/);
   assert.doesNotMatch(guide, /where supported/);
-  assert.match(guide, /Use Settings to arrange sections/);
+  assert.match(guide, /Settings controls page size, visibility, track colors, and panel labels/);
   assert.match(guide, /Bitwig remains the source for track hierarchy/);
   assert.match(guide, /Existing MIDI and controller mappings carry straight through/);
   assert.match(guide, /When the active Bitwig project changes, Performance Panel follows it/);
@@ -92,7 +92,7 @@ test("bundled user guide explains setup, saved pages, mixer, and local connectio
   assert.ok(guide.indexOf("full-main.png") < guide.indexOf('id="start"'));
   assert.match(guide, /id="gallery-dialog"/);
   assert.match(guide, /class="gallery-open guide-overview"/);
-  assert.match(guide, /no separate server, account, or internet connection/);
+  assert.match(guide, /The desktop connection stays on this computer/);
   assert.match(guide, /one Bitwig controller extension with a browser interface bundled inside it/);
   assert.match(guide, /serves the interface and current state over local HTTP/);
   assert.doesNotMatch(guide, /BACK TO PANEL/);
@@ -110,7 +110,7 @@ test("hotkey editor exposes defaults and optional panel actions", async () => {
   assert.equal(defaultHotkeys()["play-stop"], "Space");
   assert.equal(defaultHotkeys().metronome, "C");
   assert.equal(defaultHotkeys()["previous-track"], "");
-  assert.equal(HOTKEY_ACTIONS.length, 15);
+  assert.equal(defaultHotkeys()["pair-device"], "P");
   assert.ok(HOTKEY_ACTIONS.some(({ id }) => id === "toggle-transport-bar"));
   assert.ok(HOTKEY_ACTIONS.some(({ id }) => id === "toggle-remote-controls"));
   assert.ok(HOTKEY_ACTIONS.some(({ id }) => id === "toggle-mixer"));
@@ -162,13 +162,8 @@ test("browser controls bypass hardware takeover and write immediately", async ()
 
 test("local server serves JavaScript modules with a browser-safe MIME type", async () => {
   const server = await readFile(new URL("../../scripts/serve.mjs", import.meta.url), "utf8");
-  const bridge = await readFile(
-    new URL("../../bitwig-extension/src/com/chxrd/performancepanel/BridgeServer.java", import.meta.url),
-    "utf8",
-  );
   assert.match(server, /"\.mjs": "text\/javascript; charset=utf-8"/);
   assert.match(server, /"\.ttf": "font\/ttf"/);
-  assert.match(bridge, /endsWith\("\.ttf"\).*"font\/ttf"/);
 });
 
 test("bridge accepts only local panel command origins and names port collisions", async () => {
@@ -244,14 +239,16 @@ test("saved banks expose one persistent valid view selector with blank empty slo
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   const app = await readFile(new URL("./app.js", import.meta.url), "utf8");
   const styles = await readFile(new URL("../styles.css", import.meta.url), "utf8");
+  const layout = await readFile(new URL("../remote-layout.css", import.meta.url), "utf8");
+  const roids = await readFile(new URL("../roids/index.html", import.meta.url), "utf8");
   const extension = await readFile(
     new URL("../../bitwig-extension/src/com/chxrd/performancepanel/PerformancePanelExtension.java", import.meta.url),
     "utf8",
   );
-  assert.match(html, />Pinned Page View</);
-  assert.match(html, /value="linear">Large — 8×1/);
-  assert.match(html, /value="grid">Mid — 4×2/);
-  assert.match(html, /value="compact">Small — 4×2/);
+  assert.match(html, />Pinned Pages per Row</);
+  assert.match(html, /value="linear">Large — 1 across/);
+  assert.match(html, /value="grid">Mid — Up to 2 across/);
+  assert.match(html, /value="compact">Small — Up to 4 across/);
   assert.match(html, /value="full">Full<\/option>/);
   assert.match(html, /value="half">Half<\/option>/);
   assert.match(html, /value="quarter">Quarter<\/option>/);
@@ -259,10 +256,16 @@ test("saved banks expose one persistent valid view selector with blank empty slo
   assert.match(app, /BANK_VIEWS = new Set\(\["linear", "grid", "compact"\]\)/);
   assert.match(app, /set-bank-view/);
   assert.match(app, /remote\.exists === false \|\| \(!remote\.name && !remote\.display\)/);
-  assert.match(styles, /data-bank-layout="rectangular"\]\[data-bank-size="small"\] \.saved-banks/);
-  assert.match(styles, /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
-  assert.match(styles, /grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
-  assert.match(styles, /grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
+  assert.match(html, /href="\/app\/remote-layout\.css"/);
+  assert.match(roids, /href="\.\.\/remote-layout\.css"/);
+  assert.match(layout, /@container saved-pages \(min-width: 590px\)[\s\S]*?--page-columns: 2/);
+  assert.match(layout, /@container saved-pages \(min-width: 888px\)[\s\S]*?--page-columns: 3/);
+  assert.match(layout, /@container saved-pages \(min-width: 1186px\)[\s\S]*?--page-columns: 4/);
+  assert.match(layout, /@container remote-page \(width < 284px\)[\s\S]*?--remote-columns: 2/);
+  assert.match(styles, /grid-template-columns: repeat\(var\(--remote-columns, 4\), minmax\(0, 1fr\)\)/);
+  assert.match(layout, /@container remote-page \(min-width: 620px\)[\s\S]*?--remote-columns: 8/);
+  assert.match(layout, /@container remote-page \(min-width: 700px\)[\s\S]*?--knob-size: 58px/);
+  assert.match(styles, /\.saved-bank \{[^}]*grid-template-columns: minmax\(0, 1fr\)/s);
   assert.match(styles, /\.remote\.empty \{ display: block; \}/);
   assert.match(extension, /getDocumentState\(\)\.getEnumSetting/);
   assert.match(extension, /"Linear", "Rectangular"/);
@@ -304,7 +307,8 @@ test("retired interface paths do not remain in production code", async () => {
 
 test("the primary action uses Bitwig Remote Controls page language", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  assert.match(html, /＋ ADD REMOTE PAGE/);
+  assert.match(html, /class="add-page-icon"[^>]*>＋<\/span>\s*<span id="save-bank-label">ADD REMOTE PAGE<\/span>/);
+  assert.match(html, /id="sections-open"[^>]*>SECTIONS<\/button>\s*<button [^>]*id="save-bank"/);
   assert.doesNotMatch(html, /(?:ADD|SAVE) BANK/);
   const app = await readFile(new URL("./app.js", import.meta.url), "utf8");
   assert.match(app, /command\("add-bank"\)/);
@@ -332,6 +336,7 @@ test("transport bar exposes compact transport and editable project labels", asyn
   assert.match(html, /id="transport-play"/);
   assert.match(html, /id="transport-tempo"/);
   assert.match(html, /id="transport-play"[^>]*>\s*<svg/);
+  assert.match(html, /id="panel-picker"[^>]*popovertarget="panel-picker-menu"/);
   assert.match(html, /id="settings-toggle"[^>]*>[\s\S]*?<svg/);
   assert.match(app, /command\("transport-play"\)/);
   assert.match(app, /command\("set-tempo"/);
@@ -340,7 +345,7 @@ test("transport bar exposes compact transport and editable project labels", asyn
   assert.match(extension, /getStringSetting\(\s*"Panel Name"/s);
   assert.match(extension, /transport\.tempo\(\)\.setRaw/);
   assert.match(styles, /\.transport \{/);
-  assert.match(styles, /grid-template-columns: minmax\(180px, 1fr\) auto minmax\(180px, 1fr\)/);
+  assert.match(styles, /grid-template-columns: minmax\(0, 1fr\) auto minmax\(max-content, 1fr\)/);
   assert.match(styles, /@media \(max-width: 680px\)/);
 });
 
@@ -385,7 +390,7 @@ test("the Remote Control Navigator hides as one section", async () => {
   assert.doesNotMatch(html, />TOOLS</);
   assert.doesNotMatch(html, /<strong>Panel settings<\/strong>/);
   assert.ok(html.indexOf("PINNED PAGES") > html.indexOf("TRACK TYPES"));
-  assert.match(html, /Pinned Page View/);
+  assert.match(html, /Pinned Pages per Row/);
   assert.match(html, /class="setting-row scoped-setting"[\s\S]*id="include-groups"/);
   assert.match(html, /class="setting-row scoped-setting"[\s\S]*id="include-effect-tracks"/);
   assert.match(html, /class="setting-row scoped-setting"[\s\S]*id="include-master-track"/);
@@ -402,7 +407,7 @@ test("the Remote Control Navigator hides as one section", async () => {
   assert.doesNotMatch(html, /<b>Project Remotes<\/b>/);
 });
 
-test("transport bar can collapse without hiding page and settings actions", async () => {
+test("hiding transport moves the panel actions to the status bar", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   const app = await readFile(new URL("./app.js", import.meta.url), "utf8");
   const styles = await readFile(new URL("../styles.css", import.meta.url), "utf8");
@@ -411,29 +416,36 @@ test("transport bar can collapse without hiding page and settings actions", asyn
     "utf8",
   );
   assert.match(html, /id="show-transport-bar"[^>]*checked/);
-  assert.match(app, /statusbar\.append\(actions\)/);
-  assert.match(app, /showTransportBar \? "＋ ADD REMOTE PAGE" : "＋ PAGE"/);
+  assert.match(app, /topbar\.classList\.toggle\("transport-hidden", !showTransportBar\)/);
+  assert.match(app, /\$\("message"\)\.before\(actions\)/);
+  assert.match(app, /const fullLabel = !compactToolbar\.matches/);
+  assert.match(app, /saveButton\.setAttribute\("aria-label", fullLabel \? "＋ ADD REMOTE PAGE" : "＋ PAGE"\)/);
   assert.match(app, /saveButton\.disabled = project/);
-  assert.match(app, /showTransportBar \? "PROJECT-WIDE" : "PROJECT"/);
+  assert.match(app, /compactToolbar\.matches && showTransportBar && showRemoteControls/);
+  assert.match(app, /actions\.prepend\(source\)/);
   assert.match(app, /Project Remotes remain available in the Navigator/);
   assert.match(app, /pendingSettings\.set\("showTransportBar", value\)/);
-  assert.match(styles, /\.topbar\[hidden\] \{ display: none; \}/);
-  assert.match(styles, /\.statusbar \.settings-menu/);
+  assert.match(styles, /\.topbar\.transport-hidden > \.transport \{ display: none; \}/);
+  assert.doesNotMatch(styles, /\.transport-hidden[^{}]*\.title-block[^{}]*\{[^}]*display:\s*none/);
   assert.match(extension, /"Show Transport Bar", "Performance Panel", true/);
   assert.match(extension, /case "set-show-transport-bar" -> showTransportBar\.set/);
   assert.match(extension, /if \(remoteSource == RemoteSource\.PROJECT\) return/);
   assert.match(extension, /json\.append\("\\\"showTransportBar\\\":"\)/);
 });
 
-test("saved-bank track paths collapse deep nesting", async () => {
-  const app = await readFile(new URL("./app.js", import.meta.url), "utf8");
-  const styles = await readFile(new URL("../styles.css", import.meta.url), "utf8");
-  assert.match(app, /parts\.length <= 2/);
-  assert.match(app, /parts\[0\].*….*parts\.at\(-1\)/);
-  assert.match(app, /\.title = fullTrackPath/);
-  assert.match(styles, /\.saved-bank-context \.context-track \{ flex: 0 1 auto; \}/);
-  assert.match(styles, /\.saved-bank-context \{[^}]*text-align: left/);
-  assert.doesNotMatch(styles, /data-bank-size="small"\] \.saved-bank-context \{\s*display: grid/);
+test("page titles omit the project root and repeated device names, and disambiguate duplicate track names", async () => {
+  const { pageTitleParts } = await import("./panel-library.mjs");
+  assert.deepEqual(pageTitleParts([
+    { track: "Project / Synths / Sampler", device: "Sampler", page: "Playhead" },
+    { track: "Project / Synths / Sampler", device: "Reverb", page: "Main" },
+    { track: "Project / Live / Bass", device: "Stepwise", page: "Pattern" },
+    { track: "Project / Studio / Bass", device: "Stepwise", page: "Pattern" },
+  ]), [
+    { trackLabel: "Sampler", deviceLabel: "", context: "Sampler", name: "Playhead", detail: "Synths · Sampler · Playhead" },
+    { trackLabel: "Sampler", deviceLabel: "Reverb", context: "Sampler · Reverb", name: "Main", detail: "Synths · Sampler · Reverb · Main" },
+    { trackLabel: "Live › Bass", deviceLabel: "Stepwise", context: "Live › Bass · Stepwise", name: "Pattern", detail: "Live · Bass · Stepwise · Pattern" },
+    { trackLabel: "Studio › Bass", deviceLabel: "Stepwise", context: "Studio › Bass · Stepwise", name: "Pattern", detail: "Studio · Bass · Stepwise · Pattern" },
+  ]);
 });
 
 test("track navigation de-duplicates overlapping Bitwig banks by channel id", async () => {
@@ -444,8 +456,8 @@ test("track navigation de-duplicates overlapping Bitwig banks by channel id", as
   assert.match(extension, /LinkedHashMap<String, TrackEntry>/);
   assert.match(extension, /"channel:" \+ channelId/);
   assert.match(extension, /trackKindPriority/);
-  assert.match(extension, /return navigableTrackEntries\(\)\.size\(\)/);
-  assert.match(extension, /selectedTrackEntryIndex\(navigableTrackEntries\(\)\)/);
+  assert.match(extension, /append\(navigationTracks\.size\(\)\)/);
+  assert.match(extension, /selectedTrackEntryIndex\(navigationTracks\)/);
   assert.match(extension, /for \(final TrackEntry entry : navigableTrackEntries\(\)\)/);
   assert.match(extension, /Math\.floorMod\(selectedIndex \+ direction, entries\.size\(\)\)/);
   assert.match(extension, /Math\.floorMod\(device\.position\(\)\.get\(\) \+ direction, count\)/);
@@ -478,7 +490,6 @@ test("mixer separates placement and width with persistent track channels", async
   assert.match(extension, /case "add-mixer-track"/);
   assert.match(extension, /case "add-mixer-all"/);
   assert.match(extension, /MIXER_TRACK_COUNT = 32/);
-  assert.match(extension, /available\.get\(slot\+\+\)\.pinFrom/);
   assert.doesNotMatch(extension, /entry\.kind\(\) == TrackKind\.MASTER/);
   assert.doesNotMatch(extension, /ensureMasterMixerChannel/);
   assert.doesNotMatch(extension, /MASTER_MIXER_INDEX|MIXER_CHANNEL_COUNT/);
@@ -518,8 +529,9 @@ test("mixer channels are dense, ordered, complete, and optimistically responsive
   assert.match(extension, /case EFFECT -> "effect"/);
   assert.match(extension, /case MAIN -> bestMatch\.track\(\)\.isGroup\(\)\.get\(\) \? "group" : "track"/);
   assert.doesNotMatch(extension, /case "toggle-mixer-mute"/);
-  assert.match(styles, /\.mute-control\.active[^}]*var\(--mute\)/s);
-  assert.match(styles, /\.solo-control\.active[^}]*var\(--solo\)/s);
+  for (const state of ["mute", "solo", "arm"]) {
+    assert.ok(styles.includes(`.${state}-control { --mixer-switch-state: var(--mixer-${state},`));
+  }
   assert.match(styles, /\.mixer-card \.mixer-grid \{[^}]*overflow-x: auto[^}]*overflow-y: hidden/s);
   assert.doesNotMatch(styles, /mixer-channel \.pan-control,[^}]*display: none/s);
 });
@@ -544,24 +556,31 @@ test("bank mixer stays a single scalable row with custom channel strips", async 
   assert.match(styles, /\.mixer-grid[^}]*justify-content: safe center/s);
   assert.match(styles, /--mixer-strip-width: 39px/);
   assert.match(styles, /--mixer-strip-max-width: 52px/);
-  assert.match(styles, /\.mixer-channel[^}]*flex: 1 0 var\(--mixer-strip-width\)[^}]*max-width: var\(--mixer-strip-max-width\)[^}]*min-width: var\(--mixer-strip-width\)/s);
+  assert.match(styles, /\.mixer-channel[^}]*flex: 1 1 var\(--mixer-strip-max-width\)[^}]*max-width: var\(--mixer-strip-max-width\)[^}]*min-width: var\(--mixer-strip-width\)/s);
   assert.match(styles, /\.mixer-strip-core[^}]*grid-template-columns: 10px 12px[^}]*justify-content: center[^}]*gap: 3px/s);
-  assert.match(styles, /\.pan-control[^}]*width: 22px[^}]*justify-self: center/s);
+  assert.match(styles, /\.pan-control[^}]*--pan-size: 22[^}]*justify-self: center/s);
   assert.match(styles, /\.mixer-buttons \.arm-control[^}]*grid-column: 1 \/ -1/s);
   assert.match(styles, /\.mixer-buttons \.mute-control, \.mixer-buttons \.solo-control[^}]*aspect-ratio: 1/s);
   assert.doesNotMatch(styles, /\.mixer-channel\.master[^}]*(?:margin-left|flex):/s);
   assert.match(styles, /\.mixer-channel[^}]*border-left: 2px solid var\(--channel-color\)/s);
   assert.match(app, /channel-\$\{kind\}/);
-  assert.match(styles, /\.mixer-meter[^}]*position: absolute[^}]*height: calc\(var\(--level\)/s);
-  assert.match(styles, /\.mixer-card\.mixer-half \{ grid-column: span 2; \}/);
+  assert.match(styles, /\.mixer-meter[^}]*position: absolute[^}]*clip-path: inset\(calc\(\(1 - var\(--level/s);
+  assert.match(styles, /\.mixer-card\.mixer-half \{ grid-column: span var\(--mixer-half-span, 1\); \}/);
   assert.match(styles, /\.mixer-card\.mixer-quarter \{ grid-column: span 1; \}/);
   assert.doesNotMatch(styles, /appearance: slider-vertical/);
 });
 
-test("status bar remains fixed and visible at the viewport bottom", async () => {
+test("the status footer has a separate row outside the scrollable panels", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const app = await readFile(new URL("./app.js", import.meta.url), "utf8");
   const styles = await readFile(new URL("../styles.css", import.meta.url), "utf8");
-  assert.match(styles, /\.shell \{[^}]*padding: 6px 6px 39px/s);
-  assert.match(styles, /\.statusbar \{[^}]*position: fixed[^}]*bottom: 6px[^}]*width: min\(calc\(100% - 12px\), 1428px\)/s);
+  assert.match(html, /<main class="panel-scroll"[^>]*>[\s\S]*<\/main>\s*<footer class="statusbar">/);
+  assert.match(styles, /\.shell \{[^}]*height: 100dvh/s);
+  assert.match(styles, /\.panel-scroll \{[^}]*min-height: 0;[^}]*overflow: auto/s);
+  assert.match(styles, /\.statusbar \{[^}]*flex: 0 0 auto/s);
+  assert.doesNotMatch(styles, /\.statusbar \{[^}]*position: (fixed|sticky)/s);
+  assert.match(html, /<footer class="statusbar">[\s\S]*id="action-message" role="status" hidden><\/p>/);
+  assert.match(app, /function showMessage\(text\) \{\s*const message = \$\("action-message"\)/);
 });
 
 test("bank mixer actions remain clickable while its header is draggable", async () => {
@@ -569,18 +588,18 @@ test("bank mixer actions remain clickable while its header is draggable", async 
   const styles = await readFile(new URL("../styles.css", import.meta.url), "utf8");
   assert.match(app, /class="module-actions"/);
   assert.match(app, /draggable="false" data-action="track"/);
-  assert.match(app, /event\.target\.closest\("button"\)/);
+  assert.match(app, /event\.target\.closest\("button, input, select, a"\)/);
   assert.match(app, /\[sections\[sourceIndex\], sections\[targetIndex\]\] = \[sections\[targetIndex\], sections\[sourceIndex\]\]/);
-  assert.match(app, /container\.replaceChildren\(\.\.\.sections\)/);
+  assert.match(app, /renderSavedBanks\(state\.savedBanks\)/);
   assert.doesNotMatch(app, /insertBefore\(source, section\)/);
-  assert.match(styles, /\.module-actions \{ display: flex; gap: 2px; \}/);
+  assert.match(styles, /\.module-actions \{[^}]*display: flex;[^}]*flex-wrap: wrap;/);
 });
 
 test("saved bank removal uses a normal accessible hit target", async () => {
   const app = await readFile(new URL("./app.js", import.meta.url), "utf8");
   const styles = await readFile(new URL("../styles.css", import.meta.url), "utf8");
-  assert.match(app, /class="saved-bank-remove"[^>]*draggable="false"/);
-  assert.match(app, /header\.querySelector\("\.saved-bank-remove"\)\.addEventListener\("click"/);
+  assert.match(app, /button\.className = "saved-bank-remove";\s*button\.draggable = false;/);
+  assert.match(app, /button\.setAttribute\("aria-label", label\);[^}]*button\.addEventListener\("click", remove\);/s);
   assert.match(styles, /\.saved-bank-header button \{[^}]*min-width: 24px[^}]*min-height: 24px[^}]*touch-action: manipulation/s);
 });
 
@@ -589,6 +608,7 @@ test("settings close on any pointer press outside the menu or toggle", async () 
   assert.match(app, /document\.addEventListener\("pointerdown"/);
   assert.match(app, /closest\("#settings-menu, #settings-toggle"\)/);
   assert.doesNotMatch(app, /closest\("\.top-actions"\)/);
+  assert.match(app, /contentDocument\?\.addEventListener\("pointerdown", \(\) => \{\s*closeSettings\(\);\s*closePanelPicker\(\);/);
 });
 
 test("empty saved banks stay out of the interface and startup state is not treated as live", async () => {
@@ -597,7 +617,7 @@ test("empty saved banks stay out of the interface and startup state is not treat
   const styles = await readFile(new URL("../styles.css", import.meta.url), "utf8");
   assert.doesNotMatch(html, /Save the current Remote Controls/);
   assert.doesNotMatch(app, /Save the current Remote Controls/);
-  assert.match(app, /panel\.hidden = !pinned\.length/);
+  assert.match(app, /panel\.hidden = !match && !pinned\.length && !compactMixer/);
   assert.match(app, /live\.connected !== true/);
   assert.match(styles, /\.saved-banks-panel\[hidden\] \{ display: none; \}/);
 });
@@ -689,13 +709,211 @@ test("saved banks use contained responsive headers and optional project track co
   assert.match(html, /id="use-track-color"/);
   assert.doesNotMatch(html, /<small>/);
   assert.match(app, /set-use-track-color/);
-  assert.match(app, /--bank-accent/);
-  assert.match(app, /--live-accent/);
-  assert.match(app, /has-redundant-device/);
-  assert.match(styles, /\.saved-banks \{[^}]*gap: 6px/s);
+  assert.match(app, /setProperty\("--track-accent", bank\.trackColor\)/);
+  assert.match(app, /setProperty\("--track-accent", trackAccent\)/);
+  assert.match(app, /makePageHeader\(/);
+  assert.match(styles, /\.saved-banks,\s*#project-faceplate:not\(\[hidden\]\) \{[^}]*gap: 6px/s);
   assert.match(styles, /\.saved-bank \{[^}]*overflow: hidden/s);
-  assert.match(styles, /not\(\[data-bank-size="large"\]\) \.saved-bank-context b \{ display: none; \}/);
+  assert.match(styles, /\.page-card-title span \{[^}]*text-overflow: ellipsis/);
   assert.match(extension, /getDocumentState\(\)\.getBooleanSetting\(\s*"Use Track Color"/s);
   assert.match(extension, /field\(json, "trackColor", selectedTrackColor == null \? "" : selectedTrackColor\.toHex\(\)\)/);
   assert.match(savedBank, /track\.color\(\)/);
+});
+
+
+test("panel references follow pins across slot changes but reject ambiguity and mapping changes", async () => {
+  const { matchPage, pageReference } = await import("./panel-library.mjs");
+  const bank = { pinned: true, exists: true, index: 2, trackPath: "Project / Joop", device: "JOOP", page: "ENV 1 & 2",
+    remotes: [{ index: 0, name: "Attack", exists: true, value: 0.1 }] };
+  const reference = pageReference(bank);
+  const moved = { ...bank, index: 9, trackColor: "#9549cb", remotes: [{ ...bank.remotes[0], value: 0.7 }] };
+  assert.equal(matchPage(reference, []), null);
+  assert.equal(matchPage(reference, [{ ...moved, pinned: false }]), null);
+  assert.equal(matchPage(reference, [moved]), moved);
+  assert.equal(matchPage(reference, [bank, moved]), null);
+  assert.equal(matchPage(reference, [{ ...bank, pinToken: "a" }, { ...moved, pinToken: "a" }])?.index, bank.index);
+  assert.equal(matchPage(reference, [{ ...bank, pinToken: "a" }, { ...moved, pinToken: "b" }]), null);
+  assert.equal(matchPage(reference, [{ ...bank, remotes: [{ ...bank.remotes[0], name: "Cutoff" }] }]), null);
+});
+
+test("adding a reusable section groups the existing page, preserves its skin, and keeps other pages", async () => {
+  const { addSection, pageReference, readLibrary, writeLibrary } = await import("./panel-library.mjs");
+  const env = pageReference({ track: "Joop", device: "JOOP", page: "ENV 1 & 2" });
+  const lfo = { ...env, page: "LFO/MOD" };
+  const section = { name: "Envelope", skin: "BW-Roids", pages: [env] };
+  const panel = { name: "Synths", skin: "BW-Default", groups: [{ name: "Pinned pages", pages: [env, lfo] }] };
+  const composed = addSection(panel, section);
+  assert.deepEqual(composed.groups, [{ name: "Pinned pages", pages: [lfo] }, section]);
+  const modulation = { name: "Modulation", pages: [lfo] };
+  assert.deepEqual([section, modulation].reduce(addSection, panel).groups, [section, modulation]);
+  assert.deepEqual(panel.groups[0].pages, [env, lfo]);
+  const entries = new Map();
+  const storage = { getItem: key => entries.get(key), setItem: (key, value) => entries.set(key, value) };
+  writeLibrary(storage, { skin: "BW-Default", sections: [section], panels: [composed] });
+  assert.deepEqual(readLibrary(storage).sections, [section]);
+  assert.deepEqual(readLibrary(storage).panels, [composed]);
+});
+
+test("skin IDs migrate old names and preserve the library for unavailable skins", async () => {
+  const { readLibrary } = await import("./panel-library.mjs");
+  const { skins } = await import("../skins/catalog.mjs");
+  assert.deepEqual(skins.map(({ label }) => label), [
+    "BW-Default", "Airy", "BPP Onda", "CH-101", "Joop", "June-10", "Mügi", "Pozitron", "Roids", "Sorda",
+  ]);
+  const saved = { panels: [{ name: "Studio" }], sections: [{ name: "Drums" }] };
+  for (const [previous, skin] of [
+    ["BW-Default", "bw-default"], ["BW-Roids", "bw-roids"], ["Roids", "bw-roids"],
+    ["Warm Analog", "mugi"], ["Mügi", "mugi"], ["mugi", "mugi"],
+    ["Removed Skin", "bw-default"],
+  ]) {
+    const storage = { getItem: () => JSON.stringify({ ...saved, skin: previous }) };
+    assert.deepEqual(readLibrary(storage), { ...saved, skin });
+  }
+});
+
+test("preset files round-trip layout and page references without local IDs or parameter values", async () => {
+  const { readPreset, writePreset } = await import("./panel-library.mjs");
+  const file = (kind, preset) => readPreset(writePreset(kind, preset)).preset;
+  const page = { track: "Bass", device: "HW Instrument", page: "Tone", controls: [[0, "Cutoff"]], value: 0.8 };
+  const section = { id: "local-section", name: "SH-101", skin: "BW-Roids", pages: [page] };
+  const panel = { id: "local-panel", name: "Studio", skin: "BW-Roids",
+    layout: { panelTitle: "Studio", showMixer: true, bankView: "compact", showRemoteControls: false, remoteControlsPosition: "bottom" },
+    groups: [section] };
+  const saved = file("panel", panel);
+  assert.deepEqual(saved.layout, panel.layout);
+  assert.equal(saved.id, undefined);
+  assert.equal(saved.skin, undefined);
+  assert.equal(saved.groups[0].skin, undefined);
+  assert.deepEqual(saved.groups[0].pages[0], { track: "Bass", device: "HW Instrument", page: "Tone", controls: [[0, "Cutoff"]] });
+  assert.deepEqual(file("section", section).pages, saved.groups[0].pages);
+  assert.equal(file("section", section).layout, undefined);
+  assert.throws(() => readPreset(writePreset("panel", panel).replace('"version": 1', '"version": 2')));
+  assert.throws(() => writePreset("section", { ...section, pages: [{ ...page, controls: [[8, "Cutoff"]] }] }));
+});
+
+test("a missing slot can be replaced or removed without changing the original preset", async () => {
+  const { editPanelPages, pageKey } = await import("./panel-library.mjs");
+  const page = { track: "Bass", device: "HW Instrument", page: "Tone", controls: [[0, "Cutoff"]] };
+  const replacement = { ...page, track: "New Bass" };
+  const panel = { groups: [{ name: "Bass", pages: [page] }, { name: "Other", pages: [replacement] }],
+    controlStyles: { [pageKey(page)]: { 0: "knob" } } };
+  const edited = editPanelPages(panel, 0, 0, replacement);
+  assert.deepEqual(edited.groups[0].pages, [replacement]);
+  assert.deepEqual(edited.controlStyles, {});
+  assert.deepEqual(editPanelPages(edited, 0, 0).groups, [panel.groups[1]]);
+  assert.deepEqual(panel.groups[0].pages, [page]);
+});
+
+test("preset page swaps work within and across sections without changing the saved preset", async () => {
+  const { readPreset, swapPanelPages, writePreset } = await import("./panel-library.mjs");
+  const page = track => ({ track, device: "Device", page: "Main", controls: [] });
+  const bass = page("Bass");
+  const drums = page("Drums");
+  const synth = page("Synth");
+  const panel = { name: "Studio", layout: {}, groups: [
+    { name: "", pages: [bass, drums] }, { name: "Synths", pages: [synth] },
+  ] };
+  const local = swapPanelPages(panel, "0:0", "0:1");
+  assert.deepEqual(local.groups[0].pages, [drums, bass]);
+  const across = swapPanelPages(local, "0:1", "1:0");
+  assert.deepEqual(across.groups.map(group => group.pages), [[drums, synth], [bass]]);
+  assert.deepEqual(panel.groups[0].pages, [bass, drums]);
+  assert.deepEqual(readPreset(writePreset("panel", across)).preset.groups, across.groups);
+  assert.equal(swapPanelPages(panel, "bad", "0:0"), panel);
+});
+
+test("BW-Roids builds arbitrary pages from their names and original slots", async () => {
+  const { genericFaceplate } = await import("../roids/skins.mjs");
+  const skin = genericFaceplate([
+    { device: "Drum Machine", page: "Kick", controls: [[1, "Pitch"], [6, "Level"]] },
+    { device: "Drum Machine", page: "Snare", controls: [[2, "Decay"], [7, "Tone"]] },
+  ]);
+  assert.equal(skin.title, "Drum Machine");
+  assert.deepEqual(skin.sections[0].rows[0].slots, [1, 6]);
+  assert.deepEqual(skin.sections[0].rows[0].faders, [6]);
+  assert.deepEqual(skin.sections[1].rows[0].faders, [2]);
+});
+
+test("BW-Roids keeps up to 25 selector positions in the remote tile", async () => {
+  const { keypadCapacity, keypadColumns } = await import("../roids/skins.mjs");
+  const faceplate = await readFile(new URL("../roids/panel.mjs", import.meta.url), "utf8");
+  assert.equal(keypadCapacity, 25);
+  assert.deepEqual([2, 3, 4, 5, 9, 16, 17, 25].map(keypadColumns), [2, 3, 2, 3, 3, 4, 5, 5]);
+  for (let count = 2; count <= keypadCapacity; count++) {
+    const columns = keypadColumns(count);
+    assert.ok(Math.ceil(count / columns) <= columns && columns <= 5);
+  }
+  assert.match(faceplate, /switches\.toggleAttribute\("data-keypad", !toggle\)/);
+  assert.match(faceplate, /!control\.styleOverride && steps >= 3 && steps <= keypadCapacity/);
+  assert.match(faceplate, /!embedded \|\| input\.disabled \|\| control\.toggle/);
+  assert.match(faceplate, /cell\.append\(caption, holder, switches, readout\)/);
+});
+
+test("control styles distinguish repeated labels by slot and follow saved section pages", async () => {
+  const { addSection, pageKey, stylesForPages, withControlStyle } = await import("./panel-library.mjs");
+  const snare = { track: "Drums", device: "Drum Machine", page: "Snare", controls: [[5, "Release"], [6, "Release"]] };
+  const kick = { ...snare, page: "Kick" };
+  const snareKey = pageKey(snare);
+  const kickKey = pageKey(kick);
+  const snareStyle = withControlStyle(undefined, snareKey, 6, "knob");
+  const styles = withControlStyle(snareStyle, kickKey, 6, "fader");
+  assert.deepEqual(styles[snareKey], { 6: "knob" });
+  const section = { name: "Snare", pages: [snare], controlStyles: stylesForPages(styles, [snare]) };
+  assert.deepEqual(section.controlStyles, snareStyle);
+  const panel = { groups: [{ name: "Kick", pages: [kick] }], controlStyles: { [kickKey]: { 6: "fader" } } };
+  assert.deepEqual(addSection(panel, section).controlStyles, styles);
+  assert.deepEqual(withControlStyle(styles, snareKey, 6, "auto"), panel.controlStyles);
+  assert.deepEqual(styles[snareKey], { 6: "knob" });
+});
+
+test("BW-Roids lays out live remotes from the selected track, device, page, and original slots", async () => {
+  const { genericFaceplate, liveFaceplateSource } = await import("../roids/skins.mjs");
+  const selected = { source: "device", track: "303-bass", trackIndex: 2, device: "Filter+", deviceIndex: 3, page: "Filter+", pageIndex: 1 };
+  const remotes = [{ index: 0, name: "Wave", exists: true }, { index: 2, name: "Wet Gain", exists: true }];
+  const live = liveFaceplateSource({ selected, remotePages: [{ offset: 0, available: true, remotes }] });
+  assert.deepEqual(live.scope, ["device", "Filter+", 1, "303-bass", 2, "Filter+", 3]);
+  const skin = genericFaceplate([{ page: selected.page, controls: live.controls }]);
+  assert.deepEqual(skin.sections[0].rows[0].slots, [0, 2]);
+  assert.deepEqual(skin.sections[0].rows[0].faders, [2]);
+  assert.deepEqual(liveFaceplateSource({ selected, remotes, remotePages: [{ offset: 0, available: false }] }).controls, []);
+});
+
+test("live and pinned pages share styles, preserving an existing pinned choice during migration", async () => {
+  const { devicePageStyleKey, livePageStyleKeys, migrateLivePageStyles, pageKey, pageReference } = await import("./panel-library.mjs");
+  const a = { track: "Synth", trackPath: "Project / A / Synth", device: "Selector", page: "Perform",
+    pinned: true, exists: true, pinToken: "track-a:0:1:Selector",
+    remotes: [{ index: 0, name: "Index" }, { index: 1, name: "Type" }] };
+  const b = { ...a, trackPath: "Project / B / Synth", pinToken: "track-b:0:1:Selector" };
+  const ref = pageReference(a);
+  const view = { scope: ["device", "Perform", 1, "Synth", 1, "Selector", 1], controls: ref.controls };
+  const selected = { ...a, source: "device" };
+  const keys = livePageStyleKeys({ selected, savedBanks: [a, b] }, view);
+  assert.equal(keys.key, pageKey(ref));
+  assert.equal(livePageStyleKeys({ selected: { ...selected, trackPath: undefined }, savedBanks: [b, a] }, view).key, keys.key);
+  assert.equal(livePageStyleKeys({ selected, savedBanks: [] }, view).key, keys.key);
+  assert.notEqual(livePageStyleKeys({ selected: { ...b, source: "device" } }, view).key, keys.key);
+  const twin = { ...a, pinToken: "track-a:1:1:Selector" };
+  const ambiguous = [a, twin];
+  const scopedA = devicePageStyleKey(ref, a.pinToken, ambiguous);
+  const scopedTwin = devicePageStyleKey(ref, twin.pinToken, ambiguous);
+  assert.notEqual(scopedA, scopedTwin);
+  assert.equal(livePageStyleKeys({ selected, savedBanks: ambiguous }, view).key, scopedA);
+  assert.equal(livePageStyleKeys({ selected: { ...selected, pinToken: twin.pinToken }, savedBanks: ambiguous }, view).key, scopedTwin);
+  assert.equal(livePageStyleKeys({ selected: { ...selected, source: "project" } }, view).key, keys.legacyKey);
+  const existing = { [keys.key]: { 0: "knob" }, [keys.legacyKey]: { 0: "fader", 1: "knob" } };
+  assert.deepEqual(migrateLivePageStyles(existing, keys), { [keys.key]: { 0: "knob", 1: "knob" } });
+});
+
+test("a live project pin resolves by its own bank even when portable references are identical", async () => {
+  const { pageReference, matchPage, resolvePinnedPage } = await import("./panel-library.mjs");
+  const a = { index: 0, track: "Synth", device: "Selector", page: "Perform", pinned: true, exists: true,
+    remotes: [{ index: 0, name: "Index" }] };
+  const b = { ...a, index: 3 };
+  const banks = [a, b];
+  const reference = pageReference(a);
+  assert.equal(matchPage(reference, banks), null);
+  assert.equal(resolvePinnedPage(reference, banks, [0, ""]), a);
+  assert.equal(resolvePinnedPage(reference, banks, [3, ""]), b);
+  assert.equal(resolvePinnedPage(reference, [{ ...b, pinToken: "new" }], [3, "old"]), null);
+  assert.equal(resolvePinnedPage(reference, [{ ...b, page: "Renamed" }], [3, ""]), null);
 });

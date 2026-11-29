@@ -1,0 +1,396 @@
+@font-face {
+  font-family: "Tiny5 Mono LCD";
+  src: url("../fonts/Tiny5Mono-LCDBold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root[data-skin="pozitron"] {
+  --mixer-font: var(--poz-pixel);
+  --mixer-keys: var(--poz-lcd);
+  --mixer-key-ink: var(--poz-ink);
+  --mixer-key-radius: 0;
+  --mixer-panel: var(--poz-case);
+  --mixer-strip: var(--poz-lcd);
+  --mixer-ink: var(--poz-ink);
+  --mixer-accent: var(--poz-line);
+  --poz-lcd: #111211;
+  --poz-case: #161716;
+  --poz-ink: #f0f1e7;
+  --poz-line: #92978a;
+  --poz-pixel: "Tiny5 Mono LCD", ui-monospace, monospace;
+  --poz-pixel-size: 16px;
+  --live-bank-edge: var(--poz-ink);
+}
+
+[data-skin="pozitron"] .roids-chassis {
+  background: var(--poz-case);
+  border-color: #41443e;
+  box-shadow: inset 0 1px #4c4f47, 0 12px 28px #0007;
+}
+[data-skin="pozitron"] .roids-chassis > .topbar {
+  background: var(--poz-case);
+  border-top-color: #53564d;
+}
+[data-skin="pozitron"] .title-block { color: var(--poz-ink); }
+[data-skin="pozitron"] .title-block h1 {
+  font: 700 clamp(16px, 2vw, 24px)/24px var(--poz-pixel);
+  letter-spacing: 0;
+}
+[data-skin="pozitron"] .title-block p {
+  color: inherit;
+  font: 700 12px/1 var(--poz-pixel);
+  letter-spacing: .02em;
+}
+[data-skin="pozitron"] .roids-chassis .selection > div {
+  background: var(--poz-lcd);
+  border-color: #383b34;
+}
+
+[data-skin="pozitron"] :is(.faceplate, .mixer-channel) {
+  --poz-active: var(--track-accent, var(--poz-ink));
+  --poz-active-ink: var(--poz-lcd);
+  --legend: var(--poz-ink);
+  --mono: var(--poz-pixel);
+  --highlight: var(--poz-active);
+}
+[data-skin="pozitron"] :is(.faceplate[data-track-color], [data-mixer-track-colors] .mixer-channel) {
+  --poz-active-ink: contrast-color(var(--poz-active));
+}
+[data-skin="pozitron"] #target { color: var(--poz-ink); font-size: 14px; }
+[data-skin="pozitron"] .faceplate .sections {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+[data-skin="pozitron"] .faceplate .sections > section {
+  background: var(--poz-lcd);
+  border: 0;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px #20221e, 0 1px #60635766;
+}
+[data-skin="pozitron"] :is(.faceplate section h2, .module-header) {
+  background: var(--poz-active, var(--poz-ink));
+  color: var(--poz-active-ink, var(--poz-lcd));
+  border-top-color: var(--poz-active, var(--poz-ink));
+  border-bottom-color: #1a1c19;
+  box-shadow: inset 0 1px var(--poz-lcd);
+  font: 700 var(--poz-pixel-size)/12px var(--poz-pixel);
+}
+[data-skin="pozitron"] .page-jump-context {
+  font: 700 12px/1 var(--poz-pixel);
+}
+
+[data-skin="pozitron"] .faceplate .row { column-gap: 0; }
+[data-skin="pozitron"] .control,
+[data-skin="pozitron"] .control:has(> .switch-bank[data-dense]:not([hidden])) {
+  position: relative;
+  width: 100%;
+  padding: 9px 6px;
+  container-type: inline-size;
+  grid-template-columns: minmax(0, 1fr);
+  /* A 123px compact cell leaves 74px for the widget, including keypad clearance. */
+  grid-template-rows: 15px minmax(0, 1fr) 15px;
+  background: none;
+  border-radius: 0;
+  border-block-start: 1px solid transparent;
+  box-shadow: none;
+}
+[data-skin="pozitron"] .control::before {
+  content: "";
+  position: absolute;
+  inset-block-start: -1px;
+  inset-inline: 0 1px;
+  border-block-start: 1px dotted var(--poz-line);
+  pointer-events: none;
+}
+[data-skin="pozitron"] .control::after {
+  content: "";
+  position: absolute;
+  inset-block: 4px;
+  inset-inline-end: 0;
+  border-inline-end: 1px dotted var(--poz-line);
+  pointer-events: none;
+}
+[data-skin="pozitron"] .label {
+  grid-area: 1 / 1;
+  font: 700 clamp(11px, 18cqi, var(--poz-pixel-size))/1 var(--poz-pixel);
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+[data-skin="pozitron"] output {
+  grid-area: 3 / 1;
+  max-width: 100%;
+  padding-inline: 2px;
+  color: var(--poz-ink);
+  font: 700 clamp(11px, 18cqi, var(--poz-pixel-size))/16px var(--poz-pixel);
+}
+[data-skin="pozitron"] .control:has(> .switch-bank[data-keypad]:not([hidden])) > output {
+  background: var(--poz-active);
+  color: var(--poz-active-ink);
+  font-size: clamp(9px, 14cqi, var(--poz-pixel-size));
+  padding-inline: 1px;
+  word-spacing: -.18em;
+}
+
+[data-skin="pozitron"] :is(.dial, .slide, .switch-bank) { grid-area: 2 / 1; }
+[data-skin="pozitron"] .dial {
+  --cap-width: min(100%, 39px);
+  --poz-dial-pixel: calc(100% / 13);
+}
+[data-skin="pozitron"] .dial::before { display: none; }
+[data-skin="pozitron"] .dial-face {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+[data-skin="pozitron"] .dial-face::before {
+  inset: 0;
+  border-radius: 0;
+  background: var(--poz-active);
+  mask: none;
+  /* Both ring contours follow the same 13 × 13 pixel grid. */
+  clip-path: polygon(evenodd,
+    30.7692% 0%, 69.2308% 0%, 69.2308% 7.6923%, 76.9231% 7.6923%, 76.9231% 15.3846%, 84.6154% 15.3846%,
+    84.6154% 23.0769%, 92.3077% 23.0769%, 92.3077% 30.7692%, 100% 30.7692%, 100% 69.2308%, 92.3077% 69.2308%,
+    92.3077% 76.9231%, 84.6154% 76.9231%, 84.6154% 84.6154%, 76.9231% 84.6154%, 76.9231% 92.3077%, 69.2308%
+    92.3077%, 69.2308% 100%, 30.7692% 100%, 30.7692% 92.3077%, 23.0769% 92.3077%, 23.0769% 84.6154%, 15.3846%
+    84.6154%, 15.3846% 76.9231%, 7.6923% 76.9231%, 7.6923% 69.2308%, 0% 69.2308%, 0% 30.7692%, 7.6923%
+    30.7692%, 7.6923% 23.0769%, 15.3846% 23.0769%, 15.3846% 15.3846%, 23.0769% 15.3846%, 23.0769% 7.6923%,
+    30.7692% 7.6923%, 30.7692% 0%, 30.7692% 7.6923%, 69.2308% 7.6923%, 69.2308% 15.3846%, 76.9231% 15.3846%,
+    76.9231% 23.0769%, 84.6154% 23.0769%, 84.6154% 30.7692%, 92.3077% 30.7692%, 92.3077% 69.2308%, 84.6154%
+    69.2308%, 84.6154% 76.9231%, 76.9231% 76.9231%, 76.9231% 84.6154%, 69.2308% 84.6154%, 69.2308% 92.3077%,
+    30.7692% 92.3077%, 30.7692% 84.6154%, 23.0769% 84.6154%, 23.0769% 76.9231%, 15.3846% 76.9231%, 15.3846%
+    69.2308%, 7.6923% 69.2308%, 7.6923% 30.7692%, 15.3846% 30.7692%, 15.3846% 23.0769%, 23.0769% 23.0769%,
+    23.0769% 15.3846%, 30.7692% 15.3846%, 30.7692% 7.6923%);
+}
+[data-skin="pozitron"] .dial-face::after,
+[data-skin="pozitron"] .dial-face > .dial-arc {
+  --poz-radius: 4;
+  position: absolute;
+  z-index: 1;
+  inset: auto;
+  left: calc(50% + round(nearest, sin(var(--angle, -135deg)) * var(--poz-radius), 1) * var(--poz-dial-pixel));
+  top: calc(50% - round(nearest, cos(var(--angle, -135deg)) * var(--poz-radius), 1) * var(--poz-dial-pixel));
+  width: var(--poz-dial-pixel);
+  height: var(--poz-dial-pixel);
+  transform: translate(-50%, -50%);
+  background: var(--poz-active);
+  border-radius: 0;
+  mask: none;
+}
+[data-skin="pozitron"] .dial-face > .dial-arc { --poz-radius: 3; }
+
+[data-skin="pozitron"] .slide {
+  --fader-height: min(calc(100% - 8px), calc(var(--widget-height, 64px) - 4px));
+  --fader-thumb-height: 10px;
+  --fader-scale-width: 5px;
+  --fader-scale-inset: 5px;
+  --fader-scale-height: calc(100% - var(--fader-thumb-height) + 2px);
+  --fader-ticks: repeating-linear-gradient(to bottom, var(--poz-line) 0 2px, transparent 2px calc((100% - 2px) / 4));
+  --fader-meter: linear-gradient(to top, var(--poz-active) calc(var(--fader-value, 0) * 100%), #282c24 0);
+}
+[data-skin="pozitron"] .fader::-webkit-slider-runnable-track {
+  width: 8px;
+  border-color: var(--poz-line);
+  border-radius: 0;
+  box-shadow: none;
+}
+[data-skin="pozitron"] .fader::-moz-range-track {
+  width: 8px;
+  border-color: var(--poz-line);
+  border-radius: 0;
+  box-shadow: none;
+}
+[data-skin="pozitron"] .fader::-webkit-slider-thumb {
+  width: 20px;
+  margin-block-start: -6px;
+  background: var(--poz-lcd);
+  border: 2px solid var(--poz-active);
+  border-radius: 0;
+  box-shadow: none;
+}
+[data-skin="pozitron"] .fader::-moz-range-thumb {
+  width: 20px;
+  background: var(--poz-lcd);
+  border: 2px solid var(--poz-active);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+[data-skin="pozitron"] :is(.switch-bank, .mixer-buttons) button {
+  background: var(--poz-lcd);
+  color: var(--poz-ink);
+  font-family: var(--poz-pixel);
+  border-color: var(--poz-line);
+  border-radius: 0;
+  box-shadow: none;
+}
+[data-skin="pozitron"] :is(.switch-bank, .mixer-buttons) button[aria-pressed="true"] {
+  background: var(--poz-active);
+  color: var(--poz-active-ink);
+  border-color: var(--poz-active);
+  box-shadow: none;
+}
+[data-skin="pozitron"] .switch-bank[data-keypad] { --key-font-size: 14px; }
+[data-skin="pozitron"] .switch-bank[data-dense] {
+  --key-height: 12px;
+  --key-font-size: 12px;
+}
+[data-skin="pozitron"] .switch-bank:not([data-keypad]) button {
+  --toggle-width: 42px;
+  --toggle-height: 23px;
+  font-size: var(--poz-pixel-size);
+}
+[data-skin="pozitron"] .switch-bank:not([data-keypad]) button::before { display: none; }
+
+[data-skin="pozitron"] :is(.mixer-panel, .mixer-card) {
+  --mixer-strip-width: 80px;
+  --mixer-strip-max-width: 132px;
+  background: var(--poz-lcd);
+  border: 1px solid #20221e;
+  border-radius: 3px;
+}
+[data-skin="pozitron"] :is(.mixer-panel, .mixer-card) .module-header {
+  border-radius: 0;
+  letter-spacing: 0;
+  box-shadow: none;
+}
+[data-skin="pozitron"] :is(.mixer-panel, .mixer-card) .module-header button {
+  color: var(--poz-ink);
+  background: var(--poz-lcd);
+  border: 1px solid var(--poz-line);
+  font: 700 12px/1 var(--poz-pixel);
+}
+[data-skin="pozitron"] .mixer-card .module-header button {
+  padding-inline: 4px;
+  font-size: 11px;
+}
+[data-skin="pozitron"] .mixer-grid {
+  gap: 0;
+  margin-top: 4px;
+  min-height: 0;
+  height: auto;
+}
+[data-skin="pozitron"] :is(.mixer-panel, .mixer-card) .mixer-channel {
+  grid-template: "name name" 22px "pan fader" minmax(var(--mixer-control-height, 76px), 1fr) "keys keys" auto "level level" 17px / minmax(0, 1fr) minmax(0, 1fr);
+  gap: 4px 0;
+  padding: 0 4px 5px;
+  border: 0;
+  border-radius: 0;
+  background: var(--poz-lcd);
+}
+[data-skin="pozitron"] .mixer-card { --mixer-control-height: 56px; }
+[data-skin="pozitron"] .mixer-card .volume-control { min-height: 0; }
+[data-skin="pozitron"] .mixer-channel + .mixer-channel::before {
+  content: "";
+  position: absolute;
+  inset-block: 26px 4px;
+  border-inline-start: 1px dotted var(--poz-line);
+  pointer-events: none;
+}
+[data-skin="pozitron"] .mixer-channel-name {
+  grid-area: name;
+  justify-self: stretch;
+  align-self: stretch;
+  contain: none;
+  width: auto;
+  margin-inline: -2px;
+  padding: 0 20px 0 5px;
+  color: var(--poz-active-ink);
+  background: var(--poz-active);
+  font: 700 13px/22px var(--poz-pixel);
+  text-align: left;
+  writing-mode: horizontal-tb;
+  transform: none;
+}
+[data-skin="pozitron"] .mixer-remove {
+  top: 0;
+  right: 2px;
+  width: 18px;
+  min-height: 22px;
+  color: var(--poz-active-ink);
+  font: 700 14px/1 var(--poz-pixel);
+}
+[data-skin="pozitron"] .mixer-track-number {
+  grid-area: pan;
+  inset: auto;
+  position: static;
+  align-self: end;
+  justify-self: center;
+  max-width: none;
+  color: var(--poz-ink);
+  font: 700 12px/1 var(--poz-pixel);
+}
+[data-skin="pozitron"] .mixer-channel .pan-control {
+  grid-area: pan;
+  align-self: start;
+  width: min(100%, 34px);
+  height: 44px;
+}
+[data-skin="pozitron"] .mixer-channel .mixer-dial { --cap-width: min(100%, 32px); }
+[data-skin="pozitron"] .mixer-strip-core { display: contents; }
+[data-skin="pozitron"] :is(.mixer-panel, .mixer-card) .volume-control {
+  grid-area: fader;
+  justify-self: center;
+  width: min(100%, 38px);
+  border: 0;
+  border-radius: 0;
+  background:
+    repeating-linear-gradient(to bottom, var(--poz-line) 0 2px, transparent 2px 15px) 3px 8px / 5px calc(100% - 14px) no-repeat,
+    repeating-linear-gradient(to bottom, var(--poz-line) 0 2px, transparent 2px 15px) right 7px top 8px / 5px calc(100% - 14px) no-repeat;
+  box-shadow: none;
+}
+[data-skin="pozitron"] .mixer-channel .volume-control::before {
+  width: 8px;
+  background: var(--poz-lcd);
+  border: 1px solid var(--poz-line);
+}
+[data-skin="pozitron"] :is(.mixer-panel, .mixer-card) .volume-control::after {
+  left: calc(50% - 10px);
+  bottom: clamp(0px, calc(var(--value) * 100% - 5px), calc(100% - 10px));
+  width: 20px;
+  height: 10px;
+  background: var(--poz-lcd);
+  border: 2px solid var(--poz-active);
+  border-radius: 0;
+  box-shadow: none;
+}
+[data-skin="pozitron"] .mixer-channel .mixer-meter {
+  inset-inline: auto 0;
+  width: 4px;
+  mask-image: repeating-linear-gradient(to top, #000 0 2px, transparent 2px 4px);
+}
+[data-skin="pozitron"] .mixer-buttons {
+  grid-area: keys;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  padding-top: 4px;
+  border-top: 1px dotted var(--poz-line);
+}
+[data-skin="pozitron"] :is(.mixer-panel, .mixer-card) .mixer-buttons button {
+  grid-column: auto;
+  min-height: 22px;
+  aspect-ratio: auto;
+  font: 700 14px/1 var(--poz-pixel);
+}
+[data-skin="pozitron"] .mixer-level {
+  display: block;
+  grid-area: level;
+  justify-self: center;
+  font-size: 13px;
+}
+@media (any-pointer: coarse) {
+  [data-skin="pozitron"] :is(.mixer-panel, .mixer-card) {
+    --mixer-strip-width: 82px;
+    --mixer-strip-max-width: 180px;
+  }
+  [data-skin="pozitron"] .mixer-panel { --mixer-control-height: 72px; }
+  [data-skin="pozitron"] :is(.mixer-panel, .mixer-card) .mixer-buttons button { min-height: 44px; }
+  @container (max-width: 102px) {
+    [data-skin="pozitron"] .mixer-buttons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    [data-skin="pozitron"] :is(.mixer-panel, .mixer-card) .mixer-buttons .arm-control { grid-column: 1 / -1; }
+  }
+}

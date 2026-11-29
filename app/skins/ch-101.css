@@ -1,0 +1,194 @@
+:root[data-skin="ch-101"] {
+  --mixer-font: Helvetica, Arial, sans-serif;
+  --mixer-keys: linear-gradient(#55584d 0 13%, #35382e 14% 77%, #242620 78%);
+  --mixer-key-ink: var(--ch-print);
+  --mixer-key-radius: 2px;
+  --mixer-panel: var(--ch-deck);
+  --mixer-strip: var(--ch-deck);
+  --mixer-ink: var(--ch-print);
+  --mixer-accent: var(--ch-rule);
+  --ch-case: #6b6d66;
+  --ch-deck: #555750;
+  --ch-print: #f7f3e6;
+  --ch-rule: #a2a397;
+  --ch-slot: #242620;
+  --ch-indent: #3d4038;
+}
+
+[data-skin="ch-101"] .roids-chassis {
+  background: linear-gradient(160deg, #73756d, var(--ch-case) 50%, #5a5c55);
+  border-color: #93958a;
+  box-shadow: inset 0 1px #d3d3c46b, inset 0 -4px #45473f, 0 12px 28px #0007;
+}
+[data-skin="ch-101"] .roids-chassis > .topbar {
+  background: var(--ch-case);
+  border-top-color: #a6a798;
+}
+[data-skin="ch-101"] .title-block h1 {
+  color: var(--ch-print);
+  font: 900 clamp(16px, 1.6vw, 24px)/24px Helvetica, Arial, sans-serif;
+  letter-spacing: -.035em;
+  text-transform: uppercase;
+}
+@media (min-width: 1050px) and (forced-colors: none) {
+  [data-skin="ch-101"] .title-block h1 {
+    background: radial-gradient(circle, #f5f2e3 57%, #b4b1a9 68%, transparent 74%) 0 0 / 2px 2px;
+    background-clip: text;
+    color: transparent;
+  }
+}
+[data-skin="ch-101"] .title-block p { color: var(--ch-print); }
+[data-skin="ch-101"] .roids-chassis .selection > div {
+  border-color: #454840;
+  background: #3d4038;
+  box-shadow: inset 0 1px 2px #27292399, 0 1px #a2a39675;
+}
+
+[data-skin="ch-101"] :is(.faceplate, .mixer-channel) {
+  --legend: var(--ch-print);
+  --mono: Helvetica, Arial, sans-serif;
+  --accent: var(--track-accent, #ff9b32);
+  --ch-pointer: var(--track-accent, var(--accent));
+}
+[data-skin="ch-101"] #target { color: var(--ch-print); }
+[data-skin="ch-101"] .faceplate .sections {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+[data-skin="ch-101"] .faceplate .sections > section {
+  background: var(--ch-deck);
+  border: 0;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px #494c42, inset 0 2px #d4d5b913, 0 1px #b0b0a050;
+}
+[data-skin="ch-101"]:not([data-live-strip]) .faceplate section h2,
+[data-skin="ch-101"] .module-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  color: var(--ch-print);
+  border-top-color: transparent;
+  border-bottom-color: transparent;
+}
+[data-skin="ch-101"] .faceplate section:not([data-pinned-page]) h2::after,
+[data-skin="ch-101"] .page-jump::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--track-accent, var(--ch-rule));
+}
+[data-skin="ch-101"] .page-jump::after { order: 1; }
+[data-skin="ch-101"] .page-jump-context { order: 2; }
+[data-skin="ch-101"] .control { background: none; box-shadow: none; }
+[data-skin="ch-101"] .label { letter-spacing: .055em; }
+[data-skin="ch-101"] output { color: #f0ede1; font-variant-numeric: tabular-nums; }
+
+[data-skin="ch-101"] .dial {
+  --bezel-width: 2px;
+  --scale-width: 5px;
+}
+[data-skin="ch-101"] .dial::before {
+  background: #43453e;
+  box-shadow: 0 1px #afafa04a;
+}
+[data-skin="ch-101"] .dial-face {
+  background: linear-gradient(150deg, #54564d 15%, #2f322b 55%, #20231c);
+  box-shadow: 0 3px 0 #24271f, 1px 4px 3px #171911ba;
+}
+[data-skin="ch-101"] .dial-cap {
+  position: absolute;
+  inset: 2% 7% 12%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 33% 22%, #43463d, #33372e 72%, #292d25);
+  box-shadow: inset 0 1px #a1a39396, inset 0 -1px #272922;
+}
+[data-skin="ch-101"] .dial-face::before {
+  background:
+    conic-gradient(from -137deg, #fffdf0 0 4deg, transparent 4deg 270deg, #fffdf0 270deg 274deg, transparent 274deg),
+    repeating-conic-gradient(from -137deg, #d6d7cb 0 4deg, transparent 4deg 45deg);
+  mask: radial-gradient(farthest-side, transparent calc(100% - var(--scale-width)), #000 0 calc(100% - .5px), transparent 100%),
+    conic-gradient(from -138deg, #000 0 276deg, transparent 0);
+  mask-composite: intersect;
+}
+[data-skin="ch-101"] .dial-face::after {
+  inset: 2px;
+  z-index: 1;
+  background:
+    linear-gradient(var(--ch-pointer), var(--ch-pointer)) center top / 4px 29% no-repeat,
+    linear-gradient(#141512, #141512) center top / 6px calc(29% + 1px) no-repeat;
+}
+[data-skin="ch-101"] .dial-arc { display: none; }
+[data-skin="ch-101"] .mixer-dial .dial-face::before {
+  inset: -4px;
+  --scale-width: 4px;
+}
+[data-skin="ch-101"] .mixer-dial .dial-face::after {
+  inset: 1px;
+  background-size: 2px 35%, 3px calc(35% + 1px);
+}
+
+[data-skin="ch-101"] :is(.slide, .volume-control) {
+  --mixer-fader-cap: var(--ch-thumb);
+  --fader-thumb-height: 25px;
+  --fader-scale-color: #dedfd3;
+  --fader-meter: var(--ch-slot);
+  --ch-thumb: linear-gradient(
+    #a8aa99 0 8%, #6a6c61 8% 15%, #44473d 15% 45%, var(--accent) 45% 55%,
+    #33362d 55% 79%, #626459 79% 88%, #282a23 88%);
+}
+[data-skin="ch-101"] .slide::before {
+  width: 42px;
+  background: var(--fader-ticks) left 5px center / 11px var(--fader-scale-height) no-repeat;
+  --fader-ticks: repeating-linear-gradient(to bottom,
+    var(--fader-scale-color) 0 1px, transparent 1px calc((100% - 1px) / 6));
+}
+[data-skin="ch-101"] .fader::-webkit-slider-thumb {
+  width: 16px;
+  margin-block-start: -4.5px;
+  background: var(--ch-thumb);
+  box-shadow: inset 1px 0 #e0e0cd30, inset -1px 0 #1a1c15, 0 2px 3px #0008;
+}
+[data-skin="ch-101"] .fader::-moz-range-thumb {
+  width: 16px;
+  background: var(--ch-thumb);
+  box-shadow: inset 1px 0 #e0e0cd30, inset -1px 0 #1a1c15, 0 2px 3px #0008;
+}
+
+[data-skin="ch-101"] .switch-bank {
+  --ch-key-idle: #bbbdb1;
+  --ch-key-face: #9da094;
+}
+[data-skin="ch-101"] .switch-bank button {
+  background: linear-gradient(#dedfd3, var(--ch-key-idle) 19%, var(--ch-key-face) 80%, #77796d 81%);
+  color: #1d201a;
+  border-color: var(--ch-slot);
+  box-shadow: inset 0 1px #ffffeb99, 0 1px 2px #0007;
+}
+[data-skin="ch-101"] .switch-bank button[aria-pressed="true"] {
+  background: linear-gradient(#f1f1e8, #d6d9cd 73%, #a8ab9e 74%);
+  border-color: var(--ch-slot);
+}
+[data-skin="ch-101"] .switch-bank[data-keypad] button[aria-pressed="true"] {
+  box-shadow: inset 0 -2px var(--accent), 0 1px 2px #0007;
+}
+[data-skin="ch-101"] .switch-bank:not([data-keypad]) button {
+  position: relative;
+  --toggle-width: 42px;
+  --toggle-height: 22px;
+  box-shadow: inset 0 1px #ffffeb99, 0 0 0 2px var(--ch-indent), 0 3px 2px #0007;
+}
+[data-skin="ch-101"] .switch-bank:not([data-keypad]) button::before {
+  position: absolute;
+  inset: -10px 0 auto;
+  width: 8px;
+  height: 3px;
+  margin: auto;
+  background: #362823;
+  box-shadow: 0 0 0 1px var(--ch-indent);
+}
+[data-skin="ch-101"] .switch-bank:not([data-keypad]) button[aria-pressed="true"]::before {
+  --ch-lamp: var(--track-accent, #ff5442);
+  background: linear-gradient(color-mix(in srgb, var(--ch-lamp) 64%, #ffead7), var(--ch-lamp));
+  box-shadow: 0 0 4px var(--ch-lamp);
+}

@@ -11,7 +11,7 @@
   <body>
     <main class="manual">
       <header class="manual-header">
-        <p class="eyebrow">USER GUIDE · α8</p>
+        <p class="eyebrow">USER GUIDE · α9</p>
         <h1>Performance Panel</h1>
         <p class="summary">Finally: Bitwig Remote Controls in a full-window performance surface.</p>
         <div class="hero-points" aria-label="Key capabilities">
@@ -25,7 +25,7 @@
       <nav class="manual-nav" aria-label="Guide sections">
         <a href="#start">01 Install</a>
         <a href="#workflow">02 Remote Controls</a>
-        <a href="#pages">03 Pinned pages</a>
+        <a href="#pages">03 Pages &amp; Panels</a>
         <a href="#mixer">04 Mixer</a>
         <a href="#settings">05 Settings</a>
         <a href="#connection">06 Connection</a>
@@ -46,10 +46,13 @@
             <li>Open <a href="http://127.0.0.1:32146">127.0.0.1:32146</a> in Chrome. The status rail should show <b>BITWIG CONNECTED</b>.</li>
           </ol>
           <p class="install-fallback">If drag installation is unavailable, copy the file to Bitwig Studio's <code>Extensions</code> directory for your operating system, restart Bitwig, and continue from step 2.</p>
+          <p class="install-fallback"><b>Updating from an earlier alpha.</b> Replace the existing <code>PerformancePanel.bwextension</code> in the <code>Extensions</code> directory, restart Bitwig, and reopen your usual panel shortcut.</p>
           <div class="note app-window-note">
             <b>Recommended</b>
             <p>Choose <b>Chrome ⋮ → Cast, save, and share → Install page as app</b>. This removes Chrome's toolbars and creates a standalone Performance Panel shortcut for quick launch.</p>
           </div>
+          <h3 class="chapter-subheading">New in α9</h3>
+          <p>Save and recall <a href="#pages">Panels and Sections</a>, pair a <a href="#connection">phone or tablet</a>, and customize the panel with <a href="#settings">skins and control styles</a>.</p>
         </section>
 
         <section class="chapter wide" id="workflow">
@@ -59,46 +62,76 @@
             <li><b>Open Project Remotes.</b> <b>PROJ</b> switches the same eight controls to Bitwig's project-wide Remote Controls. They remain available regardless of track or device selection.</li>
             <li><b>Keep device pages in view.</b> In <b>DEV</b>, choose <b>＋ Add Remote Page</b> to pin the current page below while you navigate elsewhere.</li>
           </ol>
-          <p>Bitwig remains the source for track hierarchy, names, colors, and Remote Control assignments. Existing MIDI and controller mappings carry straight through, with no second mapping layer to recreate or maintain. When the active Bitwig project changes, Performance Panel follows it and loads that project's pinned pages and layout. The Transport Bar above the Navigator provides project transport and status, with <b>＋ Add Remote Page</b> and Settings at the right.</p>
+          <p>Bitwig remains the source for track hierarchy, names, colors, and Remote Control assignments. Existing MIDI and controller mappings carry straight through. When the active Bitwig project changes, Performance Panel follows it and loads that project's pinned pages and layout. Use <b>Navigator Position</b> in Settings to put the live controls above or below pinned pages.</p>
         </section>
 
         <section class="chapter" id="pages">
-          <header><span>03</span><h2>Pinned Remote Pages</h2></header>
-          <p>Pin up to 32 Device Remote Controls pages in the banks below the Navigator. These are synchronized views, not copies: each keeps its Bitwig track and device context while the main selection changes. Project Remotes stay available through <b>PROJ</b> and do not need to be pinned.</p>
+          <header><span>03</span><h2>Pinned Pages, Panels, and Sections</h2></header>
+          <h3 class="chapter-subheading">Keep device pages in view</h3>
+          <p>Use <b>＋ Add Remote Page</b> to pin up to 32 device pages. Each stays linked to its Bitwig track and device as you navigate. Click a pinned page’s title to return to it in the Navigator. Use <b>PROJ</b> for Project Remotes.</p>
+          <p>Drag one page header onto another to swap them. Click <b>×</b> in a page header to remove it.</p>
+          <h3 class="chapter-subheading">Save and recall full Panels</h3>
+          <p>Choose <b>Panel → Save as Panel Preset</b>. Use the <b>Panel</b> menu to recall presets, return to <b>Live Project Layout</b>, or open and export Panel files.</p>
+          <h3 class="chapter-subheading">Save and reuse Sections</h3>
+          <p>Choose <b>Sections → Create Section</b> to save a group of pinned pages. To bring that group into a Panel, select it under <b>Saved Sections</b> and click <b>Add to Panel</b>.</p>
+          <p>If a saved page is missing from the destination project, select its replacement in the Navigator and click <b>Use Current Page</b>.</p>
         </section>
 
         <section class="chapter" id="mixer">
           <header><span>04</span><h2>Mixer</h2></header>
-          <p><b>＋ Track</b> adds the selected track; <b>＋ All</b> fills the mixer from the enabled track types. Each strip provides pan, level, metering, mute, solo, and record arm. Use <b>×</b> to remove a strip from the panel.</p>
-          <p>Settings can show or hide the mixer, place it at the top, middle, bottom, or alongside the pinned banks, and set it to Full, Half, or Quarter width. Narrow widths scroll horizontally.</p>
+          <h3 class="chapter-subheading">Add and remove channels</h3>
+          <ul>
+            <li><b>＋ Track</b> adds the selected Bitwig track.</li>
+            <li><b>＋ All</b> adds eligible tracks, up to 32.</li>
+            <li><b>×</b> removes a channel from the panel.</li>
+          </ul>
+          <h3 class="chapter-subheading">Set the mixer layout</h3>
+          <p>In Settings, place the mixer at the top, middle, bottom, or alongside pinned pages. Choose <b>Full</b>, <b>Half</b>, or <b>Quarter</b> width. Scroll sideways when the channels exceed the available width.</p>
         </section>
 
         <section class="chapter" id="settings">
           <header><span>05</span><h2>Settings and hotkeys</h2></header>
-          <p>Use Settings to arrange sections, choose bank density and mixer width, control track colors and visibility, and edit the panel name. The layout is stored with the Bitwig project.</p>
-          <p>The <b>Track Types</b> group controls which Group, FX, and Master tracks appear in the Navigator and Mixer <b>＋ All</b>; it does not remove content already added.</p>
-          <p><b>Edit Hotkeys</b> assigns optional shortcuts for transport, panel navigation, switching Device and Project Remotes, adding pages, and showing or hiding panel sections.</p>
+          <h3 class="chapter-subheading">Layout and appearance</h3>
+          <p>Settings controls page size, visibility, track colors, and panel labels. Bitwig saves the layout with the project. Choose a skin under <b>Settings → Display → Skin</b>. Your choice carries across projects and paired devices.</p>
+          <p><b>Pinned Pages per Row</b> sets one, up to two, or up to four pages across. On the Bitwig computer, right-click a continuous control in a hardware skin to choose <b>Auto</b>, <b>Knob</b>, or <b>Fader</b> where available.</p>
+          <p>When the Transport Bar is hidden, Panel, Sections, Add Remote Page, and Settings move to the bottom status bar.</p>
+          <h3 class="chapter-subheading">Choose which tracks appear</h3>
+          <p><b>Track Types</b> filters Group, FX, and Master tracks in the Navigator and Mixer <b>＋ All</b>. Existing pages and mixer strips stay in place.</p>
+          <h3 class="chapter-subheading">Shortcuts and undo</h3>
+          <p>Use <b>Edit Hotkeys</b> to assign shortcuts for transport, navigation, and panel actions. On the Bitwig computer, press <b>P</b> to open <b>Pair a Device</b>. <b>Undo</b> and <b>Redo</b> use Bitwig’s project history.</p>
         </section>
 
         <section class="chapter" id="connection">
           <header><span>06</span><h2>Connection</h2></header>
-          <p>Open Performance Panel from its installed app shortcut or at <code>127.0.0.1:32146</code>. The Bitwig extension serves both the interface and its local bridge; no separate server, account, or internet connection is required.</p>
-          <p>If the panel is offline, confirm the controller is active and restart Bitwig after installation. Duplicate controller entries or a port conflict are reported in Bitwig's controller log.</p>
+          <h3 class="chapter-subheading">Open on the Bitwig computer</h3>
+          <p>Use the installed app shortcut or open <a href="http://127.0.0.1:32146">127.0.0.1:32146</a>.</p>
+          <h3 class="chapter-subheading">Pair a phone or tablet</h3>
+          <ol>
+            <li>On the Bitwig computer, open <b>Settings → Pair a Device</b>. Choose the connection if prompted, then click <b>Add Device</b>.</li>
+            <li>On your device, scan the QR code or open the link and enter the code.</li>
+            <li>Approve the request on the Bitwig computer.</li>
+          </ol>
+          <p>Once approved, your device is ready to use. Choose <b>Add Device</b> again only when you want to pair a new device. Previously paired devices can stay connected.</p>
+          <h3 class="chapter-subheading">Reconnect a paired device</h3>
+          <p>Reopen the Home Screen app or use the panel link in your paired browser. <b>Pair a Device</b> shows the current link and QR code while sharing is on.</p>
+          <p>Use <b>Pause Sharing</b> to stop remote access or <b>Forget</b> to remove a device’s approval.</p>
+          <h3 class="chapter-subheading">If the panel won’t load</h3>
+          <ul>
+            <li><b>Phone or tablet.</b> Check that Bitwig is running, sharing is on, and the device is using the selected connection. If your usual browser asks for a code, pair again with a fresh QR code.</li>
+            <li><b>Bitwig computer.</b> In Bitwig Studio, open <b>Settings → Controllers</b> and find the <b>Performance Panel</b> extension. Use its power button to switch it off and back on. If you just installed or updated the extension, quit and reopen <b>Bitwig Studio</b>, then reload the panel in your browser. If it still won’t load, check the <b>Control Script Console</b> for extension errors.</li>
+          </ul>
         </section>
 
         <section class="chapter wide" id="technical">
           <header><span>07</span><h2>How it works</h2></header>
           <p>Performance Panel is one Bitwig controller extension with a browser interface bundled inside it. The extension reads the active project through Bitwig's public API and serves the interface and current state over local HTTP at <code>127.0.0.1:32146</code>. Browser actions are queued back to the extension and applied inside Bitwig.</p>
-          <p>The connection stays on this computer and does not process audio. No separate server, cloud service, account, or internet connection is involved.</p>
+          <p>The desktop connection stays on this computer. When you enable device sharing, the phone or tablet connects directly to the Bitwig computer over local HTTP. In <b>Pair a Device</b>, choose Wi-Fi or a wired connection such as Ethernet or USB, when available. A USB cable works when it provides a network connection between the devices.</p>
+          <p>Performance Panel does not process audio.</p>
         </section>
 
         <section class="chapter wide" id="limits">
           <header><span>08</span><h2>Current limits</h2></header>
           <div class="scope-columns">
-            <div>
-              <h3>Touch and TouchOSC</h3>
-              <p>Controls accept local touchscreen input. A dedicated touch layout, TouchOSC adapter, and secure network bridge are future work; this release runs on the Bitwig computer only.</p>
-            </div>
             <div>
               <h3>Modulators</h3>
               <p>Device modulators are not available because Bitwig's public API does not yet expose complete browsing and control data. Macro, Macro-4, Button, Buttons, LFO, ADSR, and Ramp are the clearest first candidates; graphical and routed modulators will require more API data.</p>
@@ -112,6 +145,7 @@
 
         <section class="chapter wide gallery" id="gallery">
           <header><span>09</span><h2>Example Panel Setups</h2></header>
+          <h3 class="gallery-original-title">Layouts with the 'BW-Default' skin</h3>
           <div class="gallery-grid">
             <article class="gallery-item">
               <button class="gallery-open" type="button" data-image="/app/images/user-guide/blank.png" data-alt="Performance Panel waiting for a Bitwig session" data-caption="Before a Bitwig project is available, Performance Panel stays empty and waits for live track, device, and Remote Controls data. It populates automatically when a project becomes available.">
@@ -170,6 +204,128 @@
               <p>Display options, Navigator position, included track types, pinned-page view, mixer layout, panel labels, and hotkeys.</p>
             </article>
           </div>
+          <section class="gallery-group" aria-labelledby="layout-examples">
+            <h3 id="layout-examples">Layouts and skins</h3>
+            <div class="gallery-grid gallery-three">
+              <article class="gallery-item">
+                <button class="gallery-open" type="button" data-image="/app/images/user-guide/june-10-desktop.jpg" data-alt="'June-10' desktop" data-caption="Live Remote Controls above the mixer and four columns of pinned pages.">
+                  <img src="/app/images/user-guide/june-10-desktop.jpg" alt="'June-10' desktop" loading="lazy" decoding="async" />
+                </button>
+                <h4>'June-10' skin on desktop</h4>
+                <p>Live Remote Controls above the mixer and four columns of pinned pages.</p>
+              </article>
+              <article class="gallery-item">
+                <button class="gallery-open" type="button" data-image="/app/images/user-guide/mugi-pinned-pages.jpg" data-alt="'Mügi' pinned pages" data-caption="Keep controls for several instruments in view while using the selected device at the top.">
+                  <img src="/app/images/user-guide/mugi-pinned-pages.jpg" alt="'Mügi' pinned pages" loading="lazy" decoding="async" />
+                </button>
+                <h4>'Mügi' pinned pages</h4>
+                <p>Keep controls for several instruments in view while using the selected device at the top.</p>
+              </article>
+              <article class="gallery-item">
+                <button class="gallery-open" type="button" data-image="/app/images/user-guide/airy-large-pages.jpg" data-alt="Large view" data-caption="Show one pinned page per row for larger macro controls.">
+                  <img src="/app/images/user-guide/airy-large-pages.jpg" alt="Large view" loading="lazy" decoding="async" />
+                </button>
+                <h4>Large view</h4>
+                <p>Show one pinned page per row for larger macro controls.</p>
+              </article>
+              <article class="gallery-item">
+                <button class="gallery-open" type="button" data-image="/app/images/user-guide/onda-quarter-mixer.jpg" data-alt="Mixer with pinned pages" data-caption="With Banks places the quarter-width mixer in the pinned-page grid. Shown in the 'BPP-Onda' skin.">
+                  <img src="/app/images/user-guide/onda-quarter-mixer.jpg" alt="Mixer with pinned pages" loading="lazy" decoding="async" />
+                </button>
+                <h4>Mixer with pinned pages</h4>
+                <p>With Banks places the quarter-width mixer in the pinned-page grid. Shown in the 'BPP-Onda' skin.</p>
+              </article>
+              <article class="gallery-item">
+                <button class="gallery-open" type="button" data-image="/app/images/user-guide/pozitron-top-mixer.jpg" data-alt="Mixer at the top" data-caption="Set Mixer Placement to Top to put the mixer above the live controls. Shown in 'Pozitron'.">
+                  <img src="/app/images/user-guide/pozitron-top-mixer.jpg" alt="Mixer at the top" loading="lazy" decoding="async" />
+                </button>
+                <h4>Mixer at the top</h4>
+                <p>Set Mixer Placement to Top to put the mixer above the live controls. Shown in 'Pozitron'.</p>
+              </article>
+              <article class="gallery-item">
+                <button class="gallery-open" type="button" data-image="/app/images/user-guide/track-colors.jpg" data-alt="Track colors" data-caption="Use Track Colors applies Bitwig track colors to pinned pages and mixer strips.">
+                  <img src="/app/images/user-guide/track-colors.jpg" alt="Track colors" loading="lazy" decoding="async" />
+                </button>
+                <h4>Track colors</h4>
+                <p>Use Track Colors applies Bitwig track colors to pinned pages and mixer strips.</p>
+              </article>
+            </div>
+          </section>
+
+          <section class="gallery-group" aria-labelledby="panel-examples">
+            <h3 id="panel-examples">Save and recall Sections and Panels</h3>
+            <div class="gallery-grid gallery-three">
+              <article class="gallery-item">
+                <button class="gallery-open" type="button" data-image="/app/images/user-guide/create-a-section.jpg" data-alt="Create a Section" data-caption="Save a group of pinned Remote Controls pages as a named Section.">
+                  <img src="/app/images/user-guide/create-a-section.jpg" alt="Create a Section" loading="lazy" decoding="async" />
+                </button>
+                <h4>Create a Section</h4>
+                <p>Save a group of pinned Remote Controls pages as a named Section.</p>
+              </article>
+              <article class="gallery-item">
+                <button class="gallery-open" type="button" data-image="/app/images/user-guide/saved-sections.jpg" data-alt="Add saved Sections" data-caption="Add saved Sections to any Panel to bring back those groups of pages.">
+                  <img src="/app/images/user-guide/saved-sections.jpg" alt="Add saved Sections" loading="lazy" decoding="async" />
+                </button>
+                <h4>Add saved Sections</h4>
+                <p>Add saved Sections to any Panel to bring back those groups of pages.</p>
+              </article>
+              <article class="gallery-item">
+                <button class="gallery-open" type="button" data-image="/app/images/user-guide/saved-panel-and-menu.jpg" data-alt="Save and recall a Panel" data-caption="Save the full layout with Save as Panel Preset. Recall it from the Panel menu or return to Live Project Layout.">
+                  <img src="/app/images/user-guide/saved-panel-and-menu.jpg" alt="Save and recall a Panel" loading="lazy" decoding="async" />
+                </button>
+                <h4>Save and recall a Panel</h4>
+                <p>Save the full layout with Save as Panel Preset. Recall it from the Panel menu or return to Live Project Layout.</p>
+              </article>
+            </div>
+          </section>
+
+          <section class="gallery-group" aria-labelledby="touch-examples">
+            <h3 id="touch-examples">Phones and tablets</h3>
+            <div class="gallery-grid gallery-three">
+              <article class="gallery-item">
+                <button class="gallery-open" type="button" data-image="/app/images/user-guide/pair-a-device.jpg" data-alt="Pair a Device with an iPhone already connected" data-caption="Scan the QR code, then approve the device on the Bitwig computer.">
+                  <img src="/app/images/user-guide/pair-a-device.jpg" alt="Pair a Device with an iPhone already connected" loading="lazy" decoding="async" />
+                </button>
+                <h4>Pair a Device</h4>
+                <p>Scan the QR code, then approve the device on the Bitwig computer.</p>
+              </article>
+              <article class="gallery-item">
+                <button class="gallery-open" type="button" data-image="/app/images/user-guide/tablet-navigator-bottom.jpg" data-alt="Performance Panel on iPad in landscape with the 'Sorda' skin" data-caption="'Sorda' on iPad in landscape mode, with Remote Controls at the bottom.">
+                  <img src="/app/images/user-guide/tablet-navigator-bottom.jpg" alt="Performance Panel on iPad in landscape with the 'Sorda' skin" loading="lazy" decoding="async" />
+                </button>
+                <h4>Tablet landscape</h4>
+                <p>'Sorda' on iPad in landscape mode, with Remote Controls at the bottom.</p>
+              </article>
+              <article class="gallery-item">
+                <button class="gallery-open" type="button" data-image="/app/images/user-guide/sorda-tablet.jpg" data-alt="Tablet portrait" data-caption="Preview with live controls, the mixer, and pinned pages in 'Sorda'.">
+                  <img src="/app/images/user-guide/sorda-tablet.jpg" alt="Tablet portrait" loading="lazy" decoding="async" />
+                </button>
+                <h4>Tablet portrait</h4>
+                <p>Preview with live controls, the mixer, and pinned pages in 'Sorda'.</p>
+              </article>
+              <article class="gallery-item">
+                <button class="gallery-open" type="button" data-image="/app/images/user-guide/ch-101-tablet-landscape.jpg" data-alt="Tablet landscape" data-caption="Preview with four columns of pinned pages in 'CH-101'.">
+                  <img src="/app/images/user-guide/ch-101-tablet-landscape.jpg" alt="Tablet landscape" loading="lazy" decoding="async" />
+                </button>
+                <h4>Tablet landscape</h4>
+                <p>Preview with four columns of pinned pages in 'CH-101'.</p>
+              </article>
+              <article class="gallery-item">
+                <button class="gallery-open" type="button" data-image="/app/images/user-guide/joop-phone.jpg" data-alt="'Joop' on a phone" data-caption="A portrait preview with mixer channels and live controls in one view.">
+                  <img src="/app/images/user-guide/joop-phone.jpg" alt="'Joop' on a phone" loading="lazy" decoding="async" />
+                </button>
+                <h4>'Joop' on a phone</h4>
+                <p>A portrait preview with mixer channels and live controls in one view.</p>
+              </article>
+              <article class="gallery-item">
+                <button class="gallery-open" type="button" data-image="/app/images/user-guide/iphone-live-mixer.jpg" data-alt="iPhone" data-caption="Live Remote Controls and mixer in the same view. Captured on an iPhone.">
+                  <img src="/app/images/user-guide/iphone-live-mixer.jpg" alt="iPhone" loading="lazy" decoding="async" />
+                </button>
+                <h4>iPhone</h4>
+                <p>Live Remote Controls and mixer in the same view. Captured on an iPhone.</p>
+              </article>
+            </div>
+          </section>
         </section>
       </div>
 
@@ -181,12 +337,18 @@
 
     <dialog class="gallery-dialog" id="gallery-dialog" aria-labelledby="gallery-caption">
       <div class="gallery-dialog-bar">
-        <p id="gallery-caption"></p>
-        <button id="gallery-close" type="button" aria-label="Close image">×</button>
+        <p id="gallery-caption" aria-live="polite"></p>
+        <div class="gallery-dialog-actions">
+          <button id="gallery-prev" type="button" aria-label="Previous image">←</button>
+          <button id="gallery-next" type="button" aria-label="Next image">→</button>
+          <button id="gallery-close" type="button" aria-label="Close image" autofocus>×</button>
+        </div>
       </div>
-      <button class="gallery-zoom" id="gallery-zoom" type="button" aria-label="Zoom image">
-        <img id="gallery-image" alt="" />
-      </button>
+      <div class="gallery-stage">
+        <button class="gallery-zoom" id="gallery-zoom" type="button" aria-label="Zoom image">
+          <img id="gallery-image" alt="" />
+        </button>
+      </div>
     </dialog>
   </body>
 </html>

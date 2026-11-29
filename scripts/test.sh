@@ -28,6 +28,7 @@ mkdir -p "$BRIDGE_TEST_CLASSES"
 "$JAVAC" -Xlint:all --release 21 --add-modules jdk.httpserver \
   -d "$BRIDGE_TEST_CLASSES" \
   "$ROOT_DIR/bitwig-extension/src/com/chxrd/performancepanel/Command.java" \
+  "$ROOT_DIR/bitwig-extension/src/com/chxrd/performancepanel/DevicePairing.java" \
   "$ROOT_DIR/bitwig-extension/src/com/chxrd/performancepanel/BridgeServer.java" \
   "$ROOT_DIR/bitwig-extension/test/com/chxrd/performancepanel/BridgeServerTest.java"
 "$JAVA" --add-modules jdk.httpserver \

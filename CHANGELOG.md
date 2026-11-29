@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0-alpha.9
+
+- Save named Panel presets and switch between them and Live Project Layout from the Panel menu.
+- Save groups of pinned Remote Controls pages as reusable Sections. Panel and Section files reference pages in the destination Bitwig project. Missing pages can be matched to the current Navigator page or removed.
+- Pair phones and tablets over a trusted local connection with a QR code or manual entry. Reopen the panel in an approved browser or Home Screen app while sharing is on. Press P on the Bitwig computer to open Pair a Device.
+- Choose hardware-style skins and per-control display styles. Fresh installs start with BW-Default, track colors off, and the mixer hidden.
+- Mixer strips fit more channels before scrolling. The Navigator and pinned-page layouts adapt to narrow windows and touchscreens.
+- Hiding Transport moves Panel, Sections, Add Remote Page, and Settings to the status bar. Pinned-page headers show a remove button across all skins.
+
 ## 0.1.0-alpha.8
 
 - Added a compact Device / Project source switch to the Remote Control Navigator.

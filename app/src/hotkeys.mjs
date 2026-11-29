@@ -11,6 +11,7 @@ export const HOTKEY_ACTIONS = Object.freeze([
   { id: "next-page", label: "Next Remote Page", defaultBinding: "" },
   { id: "toggle-remote-source", label: "Switch Device / Project Remotes", defaultBinding: "" },
   { id: "add-bank", label: "Add Remote Page", defaultBinding: "" },
+  { id: "pair-device", label: "Pair a Device", defaultBinding: "P" },
   { id: "toggle-transport-bar", label: "Show / Hide Transport Bar", defaultBinding: "" },
   { id: "toggle-remote-controls", label: "Show / Hide Navigator", defaultBinding: "" },
   { id: "toggle-mixer", label: "Show / Hide Mixer", defaultBinding: "" },

@@ -1,16 +1,40 @@
 const dialog = document.querySelector("#gallery-dialog");
 const image = document.querySelector("#gallery-image");
 const caption = document.querySelector("#gallery-caption");
+const stage = document.querySelector(".gallery-stage");
 
-for (const trigger of document.querySelectorAll(".gallery-open")) {
+const triggers = Array.from(document.querySelectorAll(".gallery-open"));
+const previous = document.querySelector("#gallery-prev");
+const next = document.querySelector("#gallery-next");
+let currentIndex = 0;
+
+function showImage(index) {
+  if (index < 0 || index >= triggers.length) return;
+  currentIndex = index;
+  const { image: src, alt, caption: text } = triggers[index].dataset;
+  image.src = src;
+  image.alt = alt;
+  caption.textContent = text;
+  previous.disabled = index === 0;
+  next.disabled = index === triggers.length - 1;
+  dialog.classList.remove("zoomed");
+  stage.scrollTo(0, 0);
+}
+
+triggers.forEach((trigger, index) => {
   trigger.addEventListener("click", () => {
-    image.src = trigger.dataset.image;
-    image.alt = trigger.dataset.alt;
-    caption.textContent = trigger.dataset.caption;
-    dialog.classList.remove("zoomed");
+    showImage(index);
     dialog.showModal();
   });
-}
+});
+
+previous.addEventListener("click", () => showImage(currentIndex - 1));
+next.addEventListener("click", () => showImage(currentIndex + 1));
+dialog.addEventListener("keydown", (event) => {
+  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+  event.preventDefault();
+  showImage(currentIndex + (event.key === "ArrowLeft" ? -1 : 1));
+});
 
 document.querySelector("#gallery-close").addEventListener("click", () => dialog.close());
 document.querySelector("#gallery-zoom").addEventListener("click", () => dialog.classList.toggle("zoomed"));

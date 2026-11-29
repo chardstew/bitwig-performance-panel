@@ -1,0 +1,204 @@
+/* Live layouts reserve the same row space in both renderers. Compact rows
+   reserve enough room for five keypad rows and their label and value. */
+:root { --live-control-row: 130px; }
+
+.dial {
+  --bezel-width: 5px;
+  --scale-width: 3px;
+  --cap-width: min(calc(100% - 16px), calc(var(--knob-size, 38px) - 4px));
+}
+.dial::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--cap-width) + var(--bezel-width) * 2);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--hardware-well);
+  box-shadow: inset 0 1px #090b0c, inset 0 -1px #3a3f3b;
+  pointer-events: none;
+}
+.dial-face {
+  width: var(--cap-width);
+  isolation: isolate;
+  border: 1px solid #0b0c0d;
+  border-radius: 50%;
+  background: linear-gradient(155deg, #777b70, #525650 29%, #393d39 72%, #313530);
+  box-shadow: inset 0 1px var(--hardware-rim), inset 0 -3px var(--hardware-lip), 0 2px 3px #000c;
+}
+.dial-face::before {
+  position: absolute; inset: calc(-1 * (var(--bezel-width) + var(--scale-width) + 1px)); content: ""; border-radius: 50%;
+  background: repeating-conic-gradient(from -136deg, #acac99 0 2deg, transparent 2deg 33.75deg);
+  mask: radial-gradient(farthest-side, transparent calc(100% - var(--scale-width) - .5px), #000 calc(100% - var(--scale-width)) calc(100% - .5px), transparent 100%),
+    conic-gradient(from -136deg, #000 0deg 272deg, transparent 272deg);
+  mask-composite: intersect;
+}
+.dial-face > .dial-arc {
+  position: absolute; inset: calc(-1 * var(--bezel-width) - 1px); border-radius: 50%;
+  background: conic-gradient(from -135deg, transparent 0 var(--pan-start, 0deg),
+    var(--accent, var(--silkscreen)) var(--pan-start, 0deg) var(--pan-end, var(--sweep, 0deg)), transparent 0);
+  mask: radial-gradient(farthest-side, transparent calc(100% - var(--bezel-width) - .5px), #000 calc(100% - var(--bezel-width)) calc(100% - .5px), transparent 100%);
+}
+.dial-face::after { content: ""; position: absolute; inset: 4px; transform: rotate(var(--angle, -135deg)); background: linear-gradient(#e8e2d2, #d2cdbf) center top / 2px 34% no-repeat; }
+
+/* Use Bitwig’s track color as supplied. Choose ink independently for fills. */
+:is(.control-bank, .saved-bank, .faceplate[data-track-color]) {
+  --track-ink: contrast-color(var(--track-accent));
+}
+
+#remotes, #saved-banks .saved-bank-controls {
+  --remote-tile-height: var(--live-control-row);
+}
+[data-embedded] .sections[data-generic] .row {
+  grid-auto-rows: calc(var(--live-control-row) - 7px);
+}
+
+/* 292px per page plus 6px between pages, in both the host and embedded grid. */
+@container saved-pages (min-width: 590px) {
+  :root[data-bank-layout="rectangular"] :is(.saved-banks, #project-faceplate),
+  .sections:not([data-generic]), :root[data-bank-layout="rectangular"] .sections[data-generic] {
+    --page-columns: 2;
+  }
+}
+@container saved-pages (min-width: 888px) {
+  :root[data-bank-size="small"] :is(.saved-banks, #project-faceplate) { --page-columns: 3; --mixer-half-span: 2; }
+  :root[data-bank-size="small"] .sections[data-generic] { --page-columns: 3; }
+}
+@container saved-pages (min-width: 1186px) {
+  :root[data-bank-size="small"] :is(.saved-banks, #project-faceplate),
+  .sections:not([data-generic]), :root[data-bank-size="small"] .sections[data-generic] {
+    --page-columns: 4;
+  }
+}
+
+/* Remote grids use available page width, including inside an app window. */
+@container remote-page (width < 284px) {
+  .remote-grid, .saved-bank-controls, .sections .row { --remote-columns: 2; }
+}
+/* Eight compact 72px cells, seven 4px gaps and room for page padding. */
+@container remote-page (min-width: 620px) {
+  .remote-grid, :root[data-bank-layout="linear"] .saved-bank-controls,
+  .perform .row, [data-live-strip] .sections .row,
+  :root[data-bank-layout="linear"] .sections[data-generic] .row {
+    --remote-columns: 8;
+    @container remote-page (min-width: 700px) {
+      --live-control-row: 135px;
+      --remote-tile-height: var(--wide-tile-height);
+      --knob-size: 58px;
+      --tile-label-size: 13px;
+      --tile-value-size: 11px;
+      --tile-toggle-width: 58px;
+      --toggle-scale: 1;
+      --widget-height: 84px;
+    }
+  }
+}
+
+@media (any-pointer: coarse) {
+  :root[data-paired-client] { -webkit-text-size-adjust: 100%; }
+  :root[data-paired-client][data-bank-layout] :is(.saved-banks, #project-faceplate, .sections) {
+    --page-columns: 1;
+  }
+  /* About 166px per Compact card keeps four macro slots on the iPad mini. */
+  @container saved-pages (min-width: 350px) {
+    :root[data-paired-client][data-bank-size="small"] :is(.saved-banks, #project-faceplate, .sections) {
+      --page-columns: 2;
+    }
+  }
+  @container saved-pages (min-width: 520px) {
+    :root[data-paired-client][data-bank-size="small"] :is(.saved-banks, #project-faceplate, .sections) {
+      --page-columns: 3;
+      --mixer-half-span: 2;
+    }
+  }
+  @container saved-pages (min-width: 690px) {
+    :root[data-paired-client][data-bank-layout="rectangular"] :is(.saved-banks, #project-faceplate, .sections) {
+      --page-columns: 2;
+    }
+    :root[data-paired-client][data-bank-size="small"] :is(.saved-banks, #project-faceplate, .sections) {
+      --page-columns: 4;
+      --mixer-half-span: 2;
+    }
+  }
+  @container remote-page (width < 720px) {
+    :root[data-paired-client] :is(.remote-grid, .saved-bank-controls, .sections .row) { --remote-columns: 4; }
+  }
+  @container remote-page (width < 336px) {
+    :root[data-paired-client] :is(.remote-grid, .saved-bank-controls, .sections .row) { --remote-columns: 2; }
+  }
+  [data-paired-client] .dial input {
+    width: min(calc(100% - 16px), 56px);
+    height: min(100%, 56px);
+  }
+  [data-paired-client] .slide .fader { width: min(calc(100% - 16px), 56px); }
+  [data-paired-client] :is(.knob, .dial input, .slide .fader) {
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  [data-paired-client] .slide::before { width: 42px; }
+  [data-paired-client] .slide .fader::-webkit-slider-thumb { width: 30px; min-height: 16px; margin-block-start: -11px; }
+  [data-paired-client] .slide .fader::-moz-range-thumb { width: 30px; min-height: 16px; }
+  [data-paired-client] [data-pinned-page] h2 { touch-action: pan-y; cursor: pointer; }
+  [data-paired-client] .page-jump { min-height: 36px; }
+  [data-embedded] .sections .row:has(.switch-bank[data-dense]:not([hidden])) {
+    grid-auto-rows: 198px;
+    --remote-columns: 2;
+  }
+  [data-embedded] .sections .row .control:has(.switch-bank[data-dense]:not([hidden])) {
+    width: 100%;
+    min-width: 0;
+  }
+  [data-embedded] .faceplate .switch-bank[data-keypad][data-dense] {
+    --key-width: 28px;
+    --key-height: 27px;
+  }
+  @container remote-page (width < 336px) {
+    [data-paired-client] .sections .row .control:has(.switch-bank[data-dense]:not([hidden])) {
+      grid-column: 1 / -1;
+    }
+  }
+  :root[data-paired-client][data-bank-size="small"] .saved-bank-controls,
+  :root[data-paired-client][data-bank-size="small"][data-embedded]:not([data-live-strip]) .sections .row {
+    --remote-columns: 4;
+    --remote-tile-height: 94px;
+    --widget-height: 50px;
+    grid-auto-rows: 94px;
+    gap: 2px;
+  }
+  @container remote-page (width < 284px) {
+    :root[data-paired-client][data-bank-size="small"] .saved-bank-controls .remote {
+      --knob-size: 34px;
+      --tile-label-size: 9px;
+      --tile-value-size: 9px;
+      padding-inline: 1px;
+    }
+    :root[data-paired-client][data-bank-size="small"] .saved-bank-controls :is(.knob, .toggle-control) {
+      max-width: 100%;
+    }
+    :root[data-paired-client][data-bank-size="small"][data-embedded]:not([data-live-strip]) .sections {
+      & .control { padding-inline: 1px; }
+      & :is(.label, output) { font-size: 9px; }
+      & :is(.dial input, .slide .fader) { width: min(100%, 56px); }
+      & .slide::before { width: min(100%, 42px); }
+      & .switch-bank button { --toggle-side-space: 0px; }
+      & .switch-bank button::before { display: var(--compact-led-display, none); }
+      & .switch-bank button::after { display: none; }
+      & .switch-bank button[aria-pressed="true"] { outline: 1px solid var(--accent); }
+    }
+  }
+}
+
+@media (any-pointer: coarse) and (width <= 680px) {
+  [data-paired-client] .faceplate .control .slide { --fader-thumb-height: 12px; }
+  [data-paired-client] .faceplate .control .slide .fader::-webkit-slider-thumb {
+    width: 22px;
+    min-height: 0;
+    margin-block-start: -7px;
+  }
+  [data-paired-client] .faceplate .control .slide .fader::-moz-range-thumb {
+    width: 22px;
+    min-height: 0;
+  }
+}
