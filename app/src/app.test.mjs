@@ -58,7 +58,7 @@ test("bundled user guide explains setup, saved pages, mixer, and local connectio
   assert.match(guide, /<b>Recommended<\/b>/);
   assert.match(guide, /removes Chrome's toolbars and creates a standalone Performance Panel shortcut/);
   assert.match(guide, /32 REMOTE PAGES/);
-  assert.match(guide, /Finally: Bitwig Remote Controls in a full-window performance surface\./);
+  assert.match(guide, /Control Bitwig from your phone, tablet, or a second screen\./);
   assert.match(guide, /LOCAL · NO ACCOUNT/);
   assert.match(guide, /<b>DEV<\/b> shows the selected track, device, and Remote Controls page/);
   assert.match(guide, /<b>PROJ<\/b> switches the same eight controls to Bitwig's project-wide Remote Controls/);
