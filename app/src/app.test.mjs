@@ -358,7 +358,7 @@ test("transport exposes undo redo and guarded keyboard shortcuts", async () => {
   );
   assert.match(html, /id="transport-undo"/);
   assert.match(html, /id="transport-redo"/);
-  assert.match(app, /hotkeyFromEvent\(event\)/);
+  assert.match(app, /const binding = hotkeyFromEvent\(event\);\s*if \(!binding\) return;/);
   assert.match(app, /runHotkey\(action\.id\)/);
   assert.match(app, /target\.matches\("input, select, textarea, button"\)/);
   assert.match(extension, /application = host\.createApplication\(\)/);

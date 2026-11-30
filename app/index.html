@@ -184,7 +184,7 @@
 
       </main>
       <footer class="statusbar">
-        <span class="status-product">PERFORMANCE PANEL · α9</span>
+        <span class="status-product">PERFORMANCE PANEL · α9.1</span>
         <span><b>HOST</b> <i id="host">—</i></span>
         <span><b>API</b> <i id="api">—</i></span>
         <span><b>SERVER</b> <i id="bridge">127.0.0.1:32146</i></span>
@@ -263,7 +263,11 @@
           <fieldset aria-label="Saved section presets"><div class="library-list" id="library-section-list"></div></fieldset>
         </div>
         <form class="library-view" id="library-save" hidden>
-          <fieldset id="library-pages"><legend>Select pages to include</legend><div class="library-list" id="library-page-list"></div></fieldset>
+          <fieldset id="library-pages">
+            <legend>Select pages to include</legend>
+            <button class="library-select-pages" id="library-select-pages" type="button">Select All</button>
+            <div class="library-list" id="library-page-list"></div>
+          </fieldset>
           <div class="library-choice">
             <label for="library-name">Name</label>
             <input id="library-name" required maxlength="64" autocomplete="off">
@@ -274,7 +278,10 @@
       <p id="library-message" role="status"></p>
       <div class="library-footer">
         <p class="library-footer-hint" id="library-add-section-hint">Check sections to add.</p>
-        <span id="library-add-section-action"><button class="library-primary" id="library-add-section" type="button" aria-describedby="library-add-section-hint">Add to Panel</button></span>
+        <span id="library-add-section-action">
+          <button id="library-delete-section" type="button" disabled>Delete Saved Section…</button>
+          <button class="library-primary" id="library-add-section" type="button" aria-describedby="library-add-section-hint">Add to Panel</button>
+        </span>
         <span id="library-save-action" hidden><button class="library-primary" id="library-save-button" type="submit" form="library-save">Save Preset</button></span>
       </div>
     </dialog>

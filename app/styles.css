@@ -201,6 +201,8 @@ h1, h2, p { margin: 0; }
 :is(.panel-picker-menu, .control-style-dialog) button[aria-current="true"] { color: var(--orange); background: var(--base); }
 :is(.panel-picker-menu, .control-style-dialog) button:is(:hover, :focus-visible) { background: var(--raised); }
 .panel-picker-menu button[hidden] { display: none; }
+.panel-preset-row { display: grid; grid-template-columns: minmax(0, 1fr) 28px; }
+.panel-picker-menu .panel-preset-delete { text-align: center; }
 h1 { font-size: 17px; font-weight: 500; letter-spacing: -.01em; }
 .title-block p {
   color: var(--muted);
@@ -1164,6 +1166,7 @@ h1 { font-size: 17px; font-weight: 500; letter-spacing: -.01em; }
 .library-check input { margin: 0; accent-color: var(--orange); }
 .library-dialog fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .library-dialog legend { padding: 0; margin-bottom: 5px; }
+.library-select-pages { margin-bottom: 5px; }
 .library-list { padding: 2px 4px; border: 1px solid var(--line); border-radius: 3px; background: var(--base); }
 #library-section-list { max-height: min(245px, 35dvh); overflow-y: auto; }
 .library-list p { padding: 6px; color: var(--muted); font-size: 11px; }

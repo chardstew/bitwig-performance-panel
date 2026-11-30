@@ -92,9 +92,27 @@ public final class BridgeServerTest {
             require(send(client, write).statusCode() == 201, "section file created");
             require(send(client, write).statusCode() == 409, "existing section is preserved");
             require(send(client, HttpRequest.newBuilder(sectionList).GET().build()).body().equals("QA.section.json"), "section listed");
-            require(send(client, HttpRequest.newBuilder(sectionFile).GET().build()).body().equals(section), "section file read");
+            final var savedSection = send(client, HttpRequest.newBuilder(sectionFile).GET().build());
+            require(savedSection.body().equals(section), "section file read");
+            final String version = savedSection.headers().firstValue("ETag").orElseThrow();
             final var foreignSection = HttpRequest.newBuilder(sectionFile).header("Origin", "https://example.com").GET().build();
             require(send(client, foreignSection).statusCode() == 403, "section file origin rejected");
+            final var originlessDelete = HttpRequest.newBuilder(sectionFile).DELETE().build();
+            require(send(client, originlessDelete).statusCode() == 403, "section deletion requires the same origin");
+            final var foreignDelete = HttpRequest.newBuilder(sectionFile).header("Origin", "https://example.com").DELETE().build();
+            require(send(client, foreignDelete).statusCode() == 403, "foreign origin cannot delete a section");
+            final var unversionedDelete = HttpRequest.newBuilder(sectionFile).header("Origin", origin).DELETE().build();
+            require(send(client, unversionedDelete).statusCode() == 428, "section deletion requires the version shown");
+            final var delete = HttpRequest.newBuilder(sectionFile).header("Origin", origin).header("If-Match", version).DELETE().build();
+            require(send(client, delete).statusCode() == 200, "section file deleted");
+            require(send(client, delete).statusCode() == 404, "deleted section file is absent");
+            require(send(client, HttpRequest.newBuilder(sectionList).GET().build()).body().isEmpty(), "deleted section is no longer listed");
+            final String replacement = "{\"name\":\"New preset\"}";
+            final var replace = HttpRequest.newBuilder(sectionFile).header("Origin", origin).header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(replacement)).build();
+            require(send(client, replace).statusCode() == 201, "same filename can be saved again");
+            require(send(client, delete).statusCode() == 412, "a stale delete cannot remove the replacement");
+            require(send(client, HttpRequest.newBuilder(sectionFile).GET().build()).body().equals(replacement), "replacement remains available");
             testDevicePairing(client, origin, commands, deviceSettings);
         } finally {
             Files.deleteIfExists(presetDirectory.resolve("Tablet.section.json"));

@@ -1,6 +1,6 @@
 import { applySkin, controlStyleForSkin, defaultSkin, skinById, skins } from "../skins/catalog.mjs";
 import { joop, liveFaceplateSource, resolveControl, resolveSkin } from "../roids/skins.mjs";
-import { addSection, devicePageStyleKey, editPanelPages, livePageStyleKeys, matchPage, maxPresetBytes, migrateLivePageStyles, pageKey, pageReference, pageTitleParts, readLibrary,
+import { addSection, devicePageStyleKey, editPanelPages, libraryStorageKey, livePageStyleKeys, matchPage, maxPresetBytes, migrateLivePageStyles, pageKey, pageReference, pageTitleParts, readLibrary,
   readPreset, remoteWriteToken, resolvePage, stylesForPages, swapPanelPages, withControlStyle, writeLibrary, writePreset } from "./panel-library.mjs";
 import { inferControlKind, normalizeControlValue } from "./control-kind.mjs";
 import { HOTKEY_ACTIONS, defaultHotkeys, formatHotkey, hotkeyFromEvent } from "./hotkeys.mjs";
@@ -49,6 +49,7 @@ let sectionFolderRequest;
 let folderSections = [];
 let sectionChoices = [];
 let savingSectionFile = false;
+let deletingSection = false;
 const sectionPresetRoute = "/v1/section-presets";
 let compositionKey = "";
 let connectingPage = false;
@@ -609,7 +610,8 @@ function renderRemotes(remotes = []) {
     const migrated = migrateLivePageStyles(library.controlStyles, styleKeys);
     if (migrated !== library.controlStyles) {
       library = { ...library, controlStyles: migrated };
-      try { writeLibrary(localStorage, library); } catch { /* Keep the joined styles for this session. */ }
+      void storeLibrary(current => ({ ...current, controlStyles: migrateLivePageStyles(current.controlStyles, styleKeys) }))
+        .catch(() => { /* Keep the joined styles for this session. */ });
     }
   }
   const styleKey = styleKeys?.key;
@@ -795,7 +797,7 @@ function openControlStyle(frame, { page, slot, x, y }) {
   dialog.querySelector('[aria-current="true"]')?.focus({ preventScroll: true });
 }
 
-$("control-style-form").addEventListener("submit", event => {
+$("control-style-form").addEventListener("submit", async event => {
   event.preventDefault();
   const { frame, key, slot } = controlStyleTarget;
   const style = event.submitter.value;
@@ -807,7 +809,7 @@ $("control-style-form").addEventListener("submit", event => {
     const panel = activeComposition();
     updateComposition({ ...panel, controlStyles: withControlStyle(panel.controlStyles, key, slot, style) }, { restyle: true });
     return;
-  } else if (!saveLibrary({ ...library, controlStyles: withControlStyle(library.controlStyles, key, slot, style) })) {
+  } else if (!await saveLibrary(current => ({ ...current, controlStyles: withControlStyle(current.controlStyles, key, slot, style) }))) {
     showMessage("Browser storage is unavailable.");
     return;
   }
@@ -1930,11 +1932,21 @@ function libraryMessage(message = "") {
   $("library-message").textContent = message;
 }
 
-function saveLibrary(next) {
-  try {
+async function storeLibrary(update) {
+  const save = () => {
+    const current = readLibrary(localStorage);
+    const next = update(current);
+    if (!next) return false;
     writeLibrary(localStorage, next);
     library = next;
     return true;
+  };
+  return navigator.locks ? navigator.locks.request(libraryStorageKey, save) : save();
+}
+
+async function saveLibrary(update) {
+  try {
+    return await storeLibrary(update);
   } catch {
     const message = "Browser storage is unavailable. The preset could not be saved.";
     if ($("panel-library").open) libraryMessage(message);
@@ -1942,6 +1954,15 @@ function saveLibrary(next) {
     return false;
   }
 }
+
+window.addEventListener("storage", event => {
+  if (event.storageArea !== localStorage || event.key !== libraryStorageKey) return;
+  library = readLibrary(localStorage);
+  if (selectedPanel && !library.panels.some(panel => panel.id === selectedPanel)) {
+    selectedPanel = "";
+    redrawLibraryView();
+  }
+});
 
 function populateSectionPages() {
   const pages = snapshotPanel().groups.flatMap(group => group.pages);
@@ -1961,23 +1982,24 @@ function populateSectionPages() {
 
 function selectedSections() {
   return [...$("library-section-list").querySelectorAll("input:checked")]
-    .map(input => sectionChoices[Number(input.value)].preset);
+    .map(input => sectionChoices[Number(input.value)]);
 }
 
 function updateSectionActions() {
   const count = selectedSections().length;
   $("library-add-section").disabled = count === 0;
   $("library-add-section").textContent = count > 1 ? `Add ${count} to Panel` : "Add to Panel";
+  $("library-delete-section").disabled = count !== 1 || deletingSection;
   $("library-add-section-hint").textContent = count ? "" : "Check sections to add.";
 }
 
+function sectionPresetKey({ name, pages, controlStyles = {} }) {
+  return JSON.stringify([name, pages, controlStyles]);
+}
+
 function renderSectionBrowser() {
-  const entries = [...library.sections.map(preset => ({ preset })), ...folderSections];
-  const unique = new Map();
-  for (const entry of entries) {
-    const { name, pages, controlStyles = {} } = entry.preset;
-    unique.set(JSON.stringify([name, pages, controlStyles]), entry);
-  }
+  const entries = [...readLibrary(localStorage).sections.map(preset => ({ preset })), ...folderSections];
+  const unique = new Map(entries.map(entry => [sectionPresetKey(entry.preset), entry]));
   sectionChoices = [...unique.values()].sort((a, b) => a.preset.name.localeCompare(b.preset.name));
   const list = $("library-section-list");
   list.replaceChildren(...sectionChoices.map(({ preset, fileName }, index) => {
@@ -2016,7 +2038,7 @@ async function loadSectionFolder() {
       const file = await fetch(`${sectionPresetRoute}/${encodeURIComponent(fileName)}`, { signal });
       if (!file.ok) return null;
       const { kind, preset } = readPreset(await file.text());
-      return kind === "section" ? { preset, fileName } : null;
+      return kind === "section" ? { preset, fileName, version: file.headers.get("ETag") } : null;
     }));
     if (signal.aborted) return;
     folderSections = files.flatMap(file => file.status === "fulfilled" && file.value ? [file.value] : []);
@@ -2062,8 +2084,12 @@ function openPresetDialog(mode) {
 }
 
 function updateSectionSaveAction() {
+  const pages = $("library-page-list");
+  const hasPages = Boolean(pages.querySelector("input"));
+  $("library-select-pages").disabled = !hasPages;
+  $("library-select-pages").textContent = hasPages && !pages.querySelector("input:not(:checked)") ? "Clear All" : "Select All";
   $("library-save-button").disabled = presetDialogMode === "save-section" &&
-    (savingSectionFile || !$("library-page-list").querySelector("input:checked"));
+    (savingSectionFile || !pages.querySelector("input:checked"));
 }
 
 async function canSwitchPanel() {
@@ -2098,7 +2124,7 @@ $("panel-picker-menu").addEventListener("beforetoggle", event => {
   const menu = event.currentTarget;
   positionPanelPickerMenu();
   const activeId = selectedPanel || (workingPanel ? null : "");
-  $("panel-picker-options").replaceChildren(...[{ id: "", name: PROJECT_LAYOUT_LABEL }, ...library.panels].map(panel => {
+  $("panel-picker-options").replaceChildren(...[{ id: "", name: PROJECT_LAYOUT_LABEL }, ...readLibrary(localStorage).panels].map(panel => {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = panel.name;
@@ -2109,7 +2135,27 @@ $("panel-picker-menu").addEventListener("beforetoggle", event => {
       picker.focus();
       if (activeId !== panel.id && await canSwitchPanel()) switchPanel(panel.id ? panel : null);
     });
-    return button;
+    if (!panel.id) return button;
+    const row = document.createElement("div");
+    row.className = "panel-preset-row";
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "panel-preset-delete";
+    remove.textContent = "×";
+    remove.title = `Delete saved Panel ${panel.name}`;
+    remove.setAttribute("aria-label", remove.title);
+    remove.addEventListener("click", async () => {
+      if (!window.confirm(`Delete “${panel.name}” from Saved Panels?`)) return;
+      if (!await saveLibrary(current => ({ ...current, panels: current.panels.filter(item => item.id !== panel.id) }))) return;
+      closePanelPicker();
+      picker.focus();
+      if (selectedPanel === panel.id) {
+        selectedPanel = "";
+        redrawLibraryView();
+      }
+    });
+    row.append(button, remove);
+    return row;
   }));
   $("library-export-panel").hidden = !selectedPanel;
 });
@@ -2155,10 +2201,53 @@ $("library-save-panel-open").addEventListener("click", () => {
   openPresetDialog("save-panel");
 });
 $("library-page-list").addEventListener("change", updateSectionSaveAction);
+$("library-select-pages").addEventListener("click", () => {
+  const pages = $("library-page-list");
+  const select = Boolean(pages.querySelector("input:not(:checked)"));
+  for (const input of pages.querySelectorAll("input")) input.checked = select;
+  updateSectionSaveAction();
+});
 $("library-section-list").addEventListener("change", updateSectionActions);
 
+$("library-delete-section").addEventListener("click", async () => {
+  const selected = selectedSections();
+  if (selected.length !== 1 || deletingSection) return;
+  const [entry] = selected;
+  if (!window.confirm(`Delete “${entry.preset.name}” from Saved Sections?`)) return;
+  libraryMessage();
+  if (entry.fileName) {
+    deletingSection = true;
+    updateSectionActions();
+    try {
+      const headers = entry.version ? { "If-Match": entry.version } : {};
+      const response = await fetch(`${sectionPresetRoute}/${encodeURIComponent(entry.fileName)}`, { method: "DELETE", headers });
+      if (response.status === 405 || response.status === 428) {
+        return libraryMessage("Reload the Performance Panel extension in Bitwig, then reopen Saved Sections.");
+      }
+      if (response.status === 412) {
+        void loadSectionFolder();
+        return libraryMessage("This Section changed. Check the refreshed list before deleting it.");
+      }
+      if (!response.ok && response.status !== 404) throw new Error();
+      folderSections = folderSections.filter(item => item.fileName !== entry.fileName);
+    } catch {
+      libraryMessage("Could not delete the saved Section.");
+      return;
+    } finally {
+      deletingSection = false;
+      updateSectionActions();
+    }
+  } else if (!await saveLibrary(current => ({
+    ...current, sections: current.sections.filter(item => sectionPresetKey(item) !== sectionPresetKey(entry.preset)),
+  }))) return;
+  if (!presetDialog.open) return;
+  if (entry.fileName) void loadSectionFolder();
+  else renderSectionBrowser();
+  if (presetDialogMode === "add-section") $("library-add-section-open").focus();
+});
+
 $("library-add-section").addEventListener("click", () => {
-  const sections = selectedSections();
+  const sections = selectedSections().map(({ preset }) => preset);
   if (!sections.length) return;
   const composed = sections.reduce(addSection, activeComposition());
   if (sections.reduce(addSection, snapshotPanel()).groups.flatMap(group => group.pages).length > SAVED_BANK_CAPACITY) {
@@ -2179,14 +2268,16 @@ $("library-panel-file").addEventListener("change", async event => {
     if (file.size > maxPresetBytes) throw new Error("The preset file is too large.");
     const { kind, preset } = readPreset(await file.text());
     if (kind !== "panel") throw new Error("Choose a panel preset file.");
-    const names = new Set(library.panels.map(item => item.name.toLowerCase()));
-    const baseName = preset.name;
-    for (let number = 2; names.has(preset.name.toLowerCase()); number++) {
-      const suffix = ` (${number})`;
-      preset.name = baseName.slice(0, 64 - suffix.length) + suffix;
-    }
+    if (!await canSwitchPanel()) return;
     const imported = { ...preset, id: presetId() };
-    if (!await canSwitchPanel() || !saveLibrary({ ...library, panels: [...library.panels, imported] })) return;
+    if (!await saveLibrary(current => {
+      const names = new Set(current.panels.map(item => item.name.toLowerCase()));
+      for (let number = 2; names.has(imported.name.toLowerCase()); number++) {
+        const suffix = ` (${number})`;
+        imported.name = preset.name.slice(0, 64 - suffix.length) + suffix;
+      }
+      return { ...current, panels: [...current.panels, imported] };
+    })) return;
     switchPanel(imported);
   } catch (error) {
     const message = error instanceof SyntaxError ? "This file isn’t valid JSON." : error.message;
@@ -2204,9 +2295,6 @@ $("library-save").addEventListener("submit", async event => {
   const name = $("library-name").value.trim();
   if (!name) return libraryMessage("Enter a name.");
   const savingSection = presetDialogMode === "save-section";
-  if (!savingSection && library.panels.some(item => item.name.toLowerCase() === name.toLowerCase())) {
-    return libraryMessage("That name is already in use.");
-  }
   const id = presetId();
   const pages = [...$("library-pages").querySelectorAll("input:checked")].map(input => JSON.parse(input.value));
   if (savingSection && !pages.length) return libraryMessage("Choose at least one pinned page.");
@@ -2241,15 +2329,21 @@ $("library-save").addEventListener("submit", async event => {
       updateSectionSaveAction();
     }
   } else {
-    if (!saveLibrary({ ...library, panels: [...library.panels, preset] })) return;
+    if (!await saveLibrary(current => {
+      if (current.panels.some(item => item.name.toLowerCase() === name.toLowerCase())) {
+        libraryMessage("That name is already in use.");
+        return null;
+      }
+      return { ...current, panels: [...current.panels, preset] };
+    })) return;
     downloadPreset(kind, preset, contents);
     if (workingPanel) switchPanel(preset);
   }
   $("panel-library").close();
 });
-$("panel-skin").addEventListener("change", event => {
+$("panel-skin").addEventListener("change", async event => {
   const skin = event.currentTarget.value;
-  if (!saveLibrary({ ...library, skin })) {
+  if (!await saveLibrary(current => ({ ...current, skin }))) {
     showMessage("Browser storage is unavailable.");
   }
   if (online && typeof state?.settings?.panelSkin === "string") {
@@ -2425,6 +2519,7 @@ document.addEventListener("keydown", (event) => {
       && (target.matches("input, select, textarea, button") || target.isContentEditable)) return;
   if (event.repeat || $("hotkey-dialog").open || $("panel-library").open) return;
   const binding = hotkeyFromEvent(event);
+  if (!binding) return;
   const action = HOTKEY_ACTIONS.find(action => hotkeyAvailable(action) && hotkeys[action.id] === binding);
   if (!action) return;
   event.preventDefault();

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.9.1
+
+- Fix `=`, `+`, and `−` moving between tracks and interfering with browser zoom.
+- Select or clear all pinned pages when creating a Section.
+- Delete saved Sections and Panels from their menus. An open Panel stays editable after its preset is deleted.
+
 ## 0.1.0-alpha.9
 
 - Save named Panel presets and switch between them and Live Project Layout from the Panel menu.

@@ -9,7 +9,10 @@ import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.HashMap;
+import java.util.HexFormat;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -263,18 +266,20 @@ final class BridgeServer implements AutoCloseable {
     private void sectionPreset(final HttpExchange exchange, final boolean paired) throws IOException {
         final String host = exchange.getRequestHeaders().getFirst("Host");
         final String requestOrigin = exchange.getRequestHeaders().getFirst("Origin");
-        final boolean saving = "POST".equals(exchange.getRequestMethod());
-        if (!paired && (!(("127.0.0.1:" + port()).equals(host) || ("localhost:" + port()).equals(host))
-            || ((saving || requestOrigin != null) && !("http://" + host).equals(requestOrigin)))) {
+        final String method = exchange.getRequestMethod();
+        final boolean saving = "POST".equals(method);
+        final boolean deleting = "DELETE".equals(method);
+        if ((!paired && !(("127.0.0.1:" + port()).equals(host) || ("localhost:" + port()).equals(host)))
+            || ((saving || deleting || requestOrigin != null) && !("http://" + host).equals(requestOrigin))) {
             respond(exchange, 403, "text/plain", "Forbidden");
             return;
         }
         final String path = exchange.getRequestURI().getPath();
         final String name = path.startsWith(SECTION_PRESETS + "/") ? path.substring(SECTION_PRESETS.length() + 1) : "";
         try {
-            if (!saving && !"GET".equals(exchange.getRequestMethod())) {
+            if (!saving && !deleting && !"GET".equals(method)) {
                 respond(exchange, 405, "text/plain", "Method not allowed");
-            } else if (!saving && SECTION_PRESETS.equals(path)) {
+            } else if ("GET".equals(method) && SECTION_PRESETS.equals(path)) {
                 if (!Files.isDirectory(sectionPresets)) {
                     respond(exchange, 200, "text/plain; charset=utf-8", "");
                     return;
@@ -302,28 +307,58 @@ final class BridgeServer implements AutoCloseable {
                 final Path temporary = Files.createTempFile(sectionPresets, ".section-", ".tmp");
                 try {
                     Files.write(temporary, contents);
-                    Files.createLink(sectionPresets.resolve(name), temporary);
+                    synchronized (sectionPresets) {
+                        Files.createLink(sectionPresets.resolve(name), temporary);
+                    }
                 } finally {
                     Files.deleteIfExists(temporary);
                 }
                 respond(exchange, 201, "text/plain", "");
             } else {
-                final Path file = sectionPresets.resolve(name);
-                if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) {
-                    respond(exchange, 404, "text/plain", "Preset not found");
-                    return;
-                }
-                final byte[] contents;
-                try (InputStream input = Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS)) {
-                    contents = input.readNBytes(MAX_PRESET_BYTES + 1);
-                }
-                if (contents.length > MAX_PRESET_BYTES) respond(exchange, 413, "text/plain", "Preset is too large");
-                else respond(exchange, 200, "application/json; charset=utf-8", contents);
+                readOrDeleteSection(exchange, sectionPresets.resolve(name), deleting);
             }
         } catch (final FileAlreadyExistsException error) {
             respond(exchange, 409, "text/plain", "A section file already uses that name");
         } catch (final IOException | UnsupportedOperationException error) {
             respond(exchange, 500, "text/plain", "Could not access the section preset folder");
+        }
+    }
+
+    private void readOrDeleteSection(final HttpExchange exchange, final Path file, final boolean deleting) throws IOException {
+        final byte[] contents;
+        final String version;
+        final int status;
+        synchronized (sectionPresets) {
+            if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) {
+                respond(exchange, 404, "text/plain", "Preset not found");
+                return;
+            }
+            try (InputStream input = Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS)) {
+                contents = input.readNBytes(MAX_PRESET_BYTES + 1);
+            }
+            if (contents.length > MAX_PRESET_BYTES) {
+                respond(exchange, 413, "text/plain", "Preset is too large");
+                return;
+            }
+            version = sectionVersion(contents);
+            final String expected = exchange.getRequestHeaders().getFirst("If-Match");
+            if (!deleting) status = 200;
+            else if (expected == null) status = 428;
+            else if (!version.equals(expected)) status = 412;
+            else status = Files.deleteIfExists(file) ? 200 : 404;
+        }
+        if (deleting) respond(exchange, status, "text/plain", "");
+        else {
+            exchange.getResponseHeaders().set("ETag", version);
+            respond(exchange, 200, "application/json; charset=utf-8", contents);
+        }
+    }
+
+    private static String sectionVersion(final byte[] contents) {
+        try {
+            return "\"" + HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(contents)) + "\"";
+        } catch (final NoSuchAlgorithmException impossible) {
+            throw new IllegalStateException(impossible);
         }
     }
 

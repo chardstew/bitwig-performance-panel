@@ -1,12 +1,12 @@
 import { defaultSkin, storedSkinId } from "../skins/catalog.mjs";
 
-const storageKey = "bpp-panel-library-v1";
+export const libraryStorageKey = "bpp-panel-library-v1";
 export const maxPresetBytes = 256 * 1024;
 const presetFormat = "bitwig-performance-panel";
 
 export function readLibrary(storage) {
   try {
-    const saved = JSON.parse(storage.getItem(storageKey));
+    const saved = JSON.parse(storage.getItem(libraryStorageKey));
     if (Array.isArray(saved?.panels) && Array.isArray(saved?.sections)) {
       return { ...saved, skin: storedSkinId(saved.skin) };
     }
@@ -15,7 +15,7 @@ export function readLibrary(storage) {
 }
 
 export function writeLibrary(storage, library) {
-  storage.setItem(storageKey, JSON.stringify(library));
+  storage.setItem(libraryStorageKey, JSON.stringify(library));
 }
 
 export function pageReference(bank) {

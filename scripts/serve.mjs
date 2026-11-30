@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
+import { createHash } from "node:crypto";
 import { constants } from "node:fs";
-import { link, mkdir, mkdtemp, open, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { link, mkdir, mkdtemp, open, readFile, readdir, rm, unlink, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,6 +12,7 @@ const sectionPresets = process.env.PERFORMANCE_PANEL_SECTION_PRESETS_DIR
   || join(homedir(), "Documents", "Bitwig Studio", "Performance Panel", "section-presets");
 const maxPresetBytes = 256 * 1024;
 const presetRoute = "/v1/section-presets";
+let sectionWrite = Promise.resolve();
 const types = {
   ".css": "text/css; charset=utf-8",
   ".html": "text/html; charset=utf-8",
@@ -37,15 +39,43 @@ function isSectionPreset(name) {
   return name.length <= 96 && /^(?!\.)[^\p{Cc}<>:"/\\|?*]+\.section\.json$/iu.test(name);
 }
 
+function sectionVersion(contents) {
+  return `"${createHash("sha256").update(contents).digest("hex")}"`;
+}
+
+function updateSectionFile(action) {
+  const result = sectionWrite.then(action);
+  sectionWrite = result.catch(() => {});
+  return result;
+}
+
+async function readSectionFile(file) {
+  const handle = await open(file, constants.O_RDONLY | constants.O_NOFOLLOW);
+  try {
+    if (!(await handle.stat()).isFile()) return null;
+    const buffer = Buffer.alloc(maxPresetBytes + 1);
+    let size = 0;
+    while (size < buffer.length) {
+      const { bytesRead } = await handle.read(buffer, size, buffer.length - size);
+      if (!bytesRead) break;
+      size += bytesRead;
+    }
+    return buffer.subarray(0, size);
+  } finally {
+    await handle.close();
+  }
+}
+
 async function serveSectionPreset(request, response, pathname) {
   const saving = request.method === "POST";
+  const deleting = request.method === "DELETE";
   const { host, origin } = request.headers;
   if (!["127.0.0.1:" + port, "localhost:" + port].includes(host)
-      || ((saving || origin) && origin !== "http://" + host)) {
+      || ((saving || deleting || origin) && origin !== "http://" + host)) {
     return respond(response, 403, "Forbidden");
   }
-  if (!saving && request.method !== "GET") return respond(response, 405, "Method not allowed");
-  if (!saving && pathname === presetRoute) {
+  if (!saving && !deleting && request.method !== "GET") return respond(response, 405, "Method not allowed");
+  if (request.method === "GET" && pathname === presetRoute) {
     const entries = await readdir(sectionPresets, { withFileTypes: true }).catch(error => {
       if (error.code === "ENOENT") return [];
       throw error;
@@ -56,22 +86,24 @@ async function serveSectionPreset(request, response, pathname) {
   const name = pathname.slice(presetRoute.length + 1);
   if (!isSectionPreset(name)) return respond(response, 404, "Preset not found");
   const file = join(sectionPresets, name);
+  if (deleting) {
+    const status = await updateSectionFile(async () => {
+      const contents = await readSectionFile(file);
+      if (!contents) return 404;
+      if (contents.length > maxPresetBytes) return 413;
+      if (!request.headers["if-match"]) return 428;
+      if (request.headers["if-match"] !== sectionVersion(contents)) return 412;
+      await unlink(file);
+      return 200;
+    });
+    return respond(response, status, "");
+  }
   if (!saving) {
-    const handle = await open(file, constants.O_RDONLY | constants.O_NOFOLLOW);
-    try {
-      if (!(await handle.stat()).isFile()) return respond(response, 404, "Preset not found");
-      const buffer = Buffer.alloc(maxPresetBytes + 1);
-      let size = 0;
-      while (size < buffer.length) {
-        const { bytesRead } = await handle.read(buffer, size, buffer.length - size);
-        if (!bytesRead) break;
-        size += bytesRead;
-      }
-      if (size > maxPresetBytes) return respond(response, 413, "Preset is too large");
-      return respond(response, 200, buffer.subarray(0, size), types[".json"]);
-    } finally {
-      await handle.close();
-    }
+    const contents = await readSectionFile(file);
+    if (!contents) return respond(response, 404, "Preset not found");
+    if (contents.length > maxPresetBytes) return respond(response, 413, "Preset is too large");
+    response.setHeader("ETag", sectionVersion(contents));
+    return respond(response, 200, contents, types[".json"]);
   }
   if (request.headers["content-type"] !== "application/json") return respond(response, 415, "Expected a JSON preset");
   const chunks = [];
@@ -87,7 +119,7 @@ async function serveSectionPreset(request, response, pathname) {
   try {
     const pending = join(temporary, "preset.json");
     await writeFile(pending, Buffer.concat(chunks), { mode: 0o600 });
-    await link(pending, file);
+    await updateSectionFile(() => link(pending, file));
   } finally {
     await rm(temporary, { recursive: true, force: true });
   }
