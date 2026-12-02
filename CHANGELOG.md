@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-alpha.9.3
+
+- Add **Calibrate touch** in Settings to adjust finger drag speed and tolerance, and record and send reports from Performance Panel.
+
 ## 0.1.0-alpha.9.2
 
 - Suppress unintended control-style menus during and just after touch drags.

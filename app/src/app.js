@@ -6,6 +6,9 @@ import { inferControlKind, normalizeControlValue } from "./control-kind.mjs";
 import { HOTKEY_ACTIONS, defaultHotkeys, formatHotkey, hotkeyFromEvent } from "./hotkeys.mjs";
 import { bridgeOrigin, pairedClient, setDeviceConnection, setupPairing } from "./device-pairing.mjs";
 
+import { openTouchTest } from "./touch-test.mjs";
+import { touchTuning } from "./touch-menu.mjs";
+
 const BRIDGE = bridgeOrigin;
 const POLL_MS = 100;
 const BANK_VIEWS = new Set(["linear", "grid", "compact"]);
@@ -420,6 +423,7 @@ function makeRemote(remote, {
   let lastDragSend = 0;
   let knobPointer;
   let touchDrag;
+  let dragTuning;
   let didDrag;
   if (pairedClient) {
     knob.addEventListener("touchstart", event => {
@@ -431,6 +435,7 @@ function makeRemote(remote, {
     event.preventDefault();
     knobPointer = event.pointerId;
     touchDrag = event.pointerType === "touch" || event.pointerType === "pen";
+    dragTuning = event.pointerType === "touch" ? touchTuning() : null;
     didDrag = false;
     activeControls.add(controlKey);
     dragStartY = event.clientY;
@@ -442,8 +447,8 @@ function makeRemote(remote, {
   knob.addEventListener("pointermove", (event) => {
     if (knobPointer !== event.pointerId || !activeControls.has(controlKey)) return;
     const delta = dragStartY - event.clientY;
-    const travel = touchDrag ? Math.sign(delta) * Math.max(0, Math.abs(delta) - 4) : delta;
-    const next = clamp(dragStartValue + travel / 140);
+    const travel = touchDrag ? Math.sign(delta) * Math.max(0, Math.abs(delta) - (dragTuning?.tolerance ?? 4)) : delta;
+    const next = clamp(dragStartValue + travel * (dragTuning?.speed ?? 100) / 14000);
     if (event.pointerType === "touch" && travel !== 0) article.toggleAttribute("data-touch-dragging", true);
     if (touchDrag && next === dragValue) return;
     dragValue = updateVisual(next);
@@ -2406,6 +2411,10 @@ $("settings-toggle").addEventListener("click", () => {
   const open = menu.hidden;
   menu.hidden = !open;
   $("settings-toggle").setAttribute("aria-expanded", String(open));
+});
+$("touch-test-open").addEventListener("click", () => {
+  closeSettings();
+  openTouchTest(() => state?.build);
 });
 $("hotkeys-open").addEventListener("click", () => {
   closeSettings();

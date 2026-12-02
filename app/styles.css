@@ -1549,3 +1549,38 @@ h1 { font-size: 17px; font-weight: 500; letter-spacing: -.01em; }
     grid-template-columns: minmax(0, 1fr) auto max-content;
   }
 }
+
+#touch-test-open { color: var(--orange); }
+
+.touch-test {
+  position: fixed;
+  inset: auto 12px 12px auto;
+  z-index: 30;
+  box-sizing: border-box;
+  width: min(360px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid #555;
+  border-top: 2px solid var(--orange);
+  background: #202020;
+  color: #e5e5e5;
+  font-size: 13px;
+}
+
+.touch-test p { margin: 6px 0 10px; }
+.touch-test [role="status"] { min-block-size: 2.8em; }
+.touch-test label { display: grid; grid-template-columns: 1fr auto; margin-top: 8px; }
+.touch-test input[type="range"] { grid-column: 1 / -1; width: 100%; accent-color: var(--orange); }
+.touch-test-help, .touch-test output { color: #bababa; font-size: 12px; }
+.touch-test div, .touch-test fieldset, .touch-recording-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
+.touch-test fieldset { border: 0; padding: 0; min-inline-size: 0; }
+.touch-test legend { margin-bottom: 4px; padding: 0; color: #bababa; font-size: 12px; }
+.touch-test .hotkey-header { padding: 0; border: 0; }
+.touch-test .hotkey-header button { padding: 0; }
+.touch-test button:not([data-action="close"]) { padding: 4px 8px; }
+.touch-test button:disabled { opacity: .45; }
+.touch-test .touch-recording-count { color: #bababa; font-size: 12px; margin: 5px 0 0; }
+.touch-test .touch-report-dialog .hotkey-header { padding: 10px 12px; border-bottom: 1px solid #3a3a3a; }
+.touch-report-dialog pre { max-height: 45dvh; overflow: auto; padding: 0 12px; white-space: pre-wrap; }
+.touch-report-dialog [data-action="download"] { margin: 0 12px 12px; }

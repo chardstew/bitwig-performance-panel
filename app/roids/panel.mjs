@@ -4,7 +4,8 @@ import { matchPage, pageTitleParts, remoteWriteToken, resolvePinnedPage, trackPa
 import { inferControlKind } from "../src/control-kind.mjs";
 import { createWriteQueue } from "./write-queue.mjs";
 import { bridgeOrigin, pairedClient } from "../src/device-pairing.mjs";
-import { suppressDragMenu } from "../src/touch-menu.mjs";
+
+import { suppressDragMenu, touchTuning } from "../src/touch-menu.mjs";
 
 const bridge = `${bridgeOrigin}/v1`;
 const options = new URLSearchParams(location.search);
@@ -207,11 +208,13 @@ function setValue(control, value) {
   if (!binding || value === control.requested?.value ||
     (!control.requested && Math.abs(value - binding.remote.value) < .0005)) return;
   const request = { value, bank: binding.bank, token: match.pages.get(control.page)?.pinToken, generation };
+  if (!control.requested) control.cell.setAttribute("data-pending", "");
   control.requested = request;
   writes.add(control, request);
-  commandError = "";
-  control.cell.setAttribute("data-pending", "");
-  renderStatus();
+  if (commandError) {
+    commandError = "";
+    renderStatus();
+  }
 }
 
 async function sendValue(control, request) {
@@ -237,7 +240,10 @@ async function sendValue(control, request) {
   }
 }
 
-function paintPosition({ face, holder }, value) {
+function paintPosition(control, value) {
+  if (control.paintedPosition === value) return;
+  control.paintedPosition = value;
+  const { face, holder } = control;
   if (face) {
     face.style.setProperty("--angle", `${value * 270 - 135}deg`);
     face.style.setProperty("--sweep", `${value * 270}deg`);
@@ -250,7 +256,7 @@ function registerDrag(control) {
   const { input } = control;
   let gesture;
   let touchLiftedAt;
-  control.suppressDragMenu = event => suppressDragMenu(event, gesture?.touch && gesture.started, touchLiftedAt);
+  control.suppressDragMenu = event => suppressDragMenu(event, gesture?.touch === true && gesture.started, touchLiftedAt);
   if (pairedClient) {
     input.addEventListener("touchstart", event => {
       if (!input.disabled && event.cancelable) event.preventDefault();
@@ -268,20 +274,21 @@ function registerDrag(control) {
     event.preventDefault();
     if (!directTouch) input.focus({ preventScroll: true });
     input.setPointerCapture(event.pointerId);
-    gesture = { id: event.pointerId, y: event.clientY, value: Number(input.value), started: !directTouch, touch };
+    gesture = { id: event.pointerId, y: event.clientY, value: Number(input.value), started: !directTouch, touch, tuning: touch ? touchTuning() : null };
     control.dragging = true;
   });
   input.addEventListener("pointermove", event => {
     if (event.pointerId !== gesture?.id) return;
     let delta = gesture.y - event.clientY;
     if (!gesture.started) {
-      if (Math.abs(delta) <= 4) return;
+      const tolerance = gesture.tuning?.tolerance ?? 4;
+      if (Math.abs(delta) <= tolerance) return;
       gesture.started = true;
       if (gesture.touch) control.cell.setAttribute("data-touch-dragging", "");
-      delta -= Math.sign(delta) * 4;
+      delta -= Math.sign(delta) * tolerance;
     }
     const sensitivity = control.face ? (event.shiftKey ? 780 : 155) : Math.max(60, input.offsetHeight);
-    gesture.value = Math.min(1, Math.max(0, gesture.value + delta / sensitivity));
+    gesture.value = Math.min(1, Math.max(0, gesture.value + delta * (gesture.tuning?.speed ?? 100) / (100 * sensitivity)));
     gesture.y = event.clientY;
     input.value = gesture.value;
     const value = Number(input.value);
@@ -289,7 +296,7 @@ function registerDrag(control) {
     setValue(control, value);
   });
   const clearGesture = event => {
-    if (gesture?.touch && gesture.started) touchLiftedAt = event?.timeStamp;
+    touchLiftedAt = gesture?.touch && gesture.started ? event?.timeStamp : touchLiftedAt;
     control.cell.removeAttribute("data-touch-dragging");
     gesture = null;
     control.dragging = false;
@@ -343,6 +350,7 @@ function buildControl(section, row, name, slot, style = "auto") {
   cell.addEventListener("contextmenu", event => {
     if (embedded && !input.disabled && !control.toggle && control.suppressDragMenu(event)) {
       event.preventDefault();
+      cell.dispatchEvent(new Event("bpp-touch-menu-suppressed", { bubbles: true }));
       return;
     }
     openStyle(event, event.clientX, event.clientY);
