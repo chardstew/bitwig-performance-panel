@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-alpha.9.4
+
+- Clarify when to adjust touch settings and when to record an issue.
+
 ## 0.1.0-alpha.9.3
 
 - Add **Calibrate touch** in Settings to adjust finger drag speed and tolerance, and record and send reports from Performance Panel.

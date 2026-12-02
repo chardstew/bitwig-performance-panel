@@ -23,13 +23,13 @@ export function openTouchTest(build) {
       <strong>Calibrate touch</strong>
       <button type="button" data-action="close" aria-label="Close touch calibration">×</button>
     </header>
-    <p role="status">Start recording on the device you’re testing.</p>
+    <p role="status">Adjust touch response. Record any issue that persists.</p>
     <label>Drag speed <output data-speed-value></output><input type="range" data-speed aria-label="Drag speed" min="50" max="200" step="5"></label>
     <label>Drag tolerance <output data-tolerance-value></output><input type="range" data-tolerance aria-label="Drag tolerance" aria-describedby="touch-tolerance-help" min="0" max="12" step="1"></label>
     <p class="touch-test-help" id="touch-tolerance-help">Speed and tolerance apply to finger drags. Tolerance sets how far a drag must move to start.</p>
     <div>
       <button type="button" data-action="save">Apply to Performance Panel</button>
-      <button type="button" data-action="reset">Reset tuning</button>
+      <button type="button" data-action="reset">Restore defaults</button>
     </div>
     <form class="touch-recording-actions" action="https://chardstew.com/bppcalibrate/" method="post" target="_blank" rel="noopener">
       <input type="hidden" name="form-name" value="bpp-touch-test">
@@ -187,7 +187,7 @@ export function openTouchTest(build) {
     document.addEventListener("fullscreenchange", () => add("page-fullscreen-change", { active: Boolean(document.fullscreenElement) }), { signal: abort.signal });
     add("tuning", touchTuning());
     updateActions();
-    status.textContent = "Recording this window. Use its controls, then press Stop.";
+    status.textContent = "Recreate the issue on your macros, then press Stop.";
   }
 
   function stop(reason = "Recording stopped.", keepEmpty = false) {
@@ -214,12 +214,12 @@ export function openTouchTest(build) {
 
   function apply(tuning) {
     if (!saveTouchTuning(tuning)) {
-      status.textContent = "This browser could not save touch tuning.";
+      status.textContent = "Couldn’t save touch settings in this browser.";
       return;
     }
     showTuning(tuning);
     add("tuning", tuning);
-    status.textContent = "Applied to Performance Panel in this browser.";
+    status.textContent = "Touch settings applied in this browser.";
   }
   buttons.save.addEventListener("click", () => apply(draft()));
   buttons.reset.addEventListener("click", () => apply({ speed: 100, tolerance: 4 }));
