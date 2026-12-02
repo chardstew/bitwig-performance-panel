@@ -444,6 +444,7 @@ function makeRemote(remote, {
     const delta = dragStartY - event.clientY;
     const travel = touchDrag ? Math.sign(delta) * Math.max(0, Math.abs(delta) - 4) : delta;
     const next = clamp(dragStartValue + travel / 140);
+    if (event.pointerType === "touch" && travel !== 0) article.toggleAttribute("data-touch-dragging", true);
     if (touchDrag && next === dragValue) return;
     dragValue = updateVisual(next);
     didDrag = true;
@@ -461,6 +462,7 @@ function makeRemote(remote, {
   function cancelKnobDrag(event) {
     if (knobPointer !== event.pointerId) return;
     knobPointer = undefined;
+    article.removeAttribute("data-touch-dragging");
     activeControls.delete(controlKey);
   }
   knob.addEventListener("pointercancel", cancelKnobDrag);
@@ -486,6 +488,7 @@ function makeRemote(remote, {
 
   input.addEventListener("pointerdown", (event) => {
     activeControls.add(controlKey);
+    if (fader && event.pointerType === "touch") article.setAttribute("data-touch-dragging", "");
     event.currentTarget.setPointerCapture?.(event.pointerId);
   });
   input.addEventListener("input", (event) => {
@@ -496,10 +499,12 @@ function makeRemote(remote, {
     }
   });
   input.addEventListener("change", () => sendValue(normalizeControlValue(remote, input.value)));
-  input.addEventListener("pointerup", () => {
-    activeControls.delete(controlKey);
-  });
-  input.addEventListener("pointercancel", () => { activeControls.delete(controlKey); });
+  for (const eventName of ["pointerup", "pointercancel", "lostpointercapture"]) {
+    input.addEventListener(eventName, () => {
+      article.removeAttribute("data-touch-dragging");
+      activeControls.delete(controlKey);
+    });
+  }
   return article;
 }
 
@@ -1667,14 +1672,24 @@ async function poll() {
   }
 }
 
-$("previous-page").addEventListener("click", () => command("previous-page"));
-$("next-page").addEventListener("click", () => command("next-page"));
-$("previous-track").addEventListener("click", () => command("previous-track"));
-$("next-track").addEventListener("click", () => command("next-track"));
-$("previous-device").addEventListener("click", () => command("previous-device"));
-$("next-device").addEventListener("click", () => command("next-device"));
-$("source-device").addEventListener("click", () => setRemoteSource("device"));
-$("source-project").addEventListener("click", () => setRemoteSource("project"));
+for (const action of ["previous-page", "next-page", "previous-track", "next-track", "previous-device", "next-device"]) {
+  $(action).addEventListener("click", event => {
+    if (event.detail && hasTouchDrag()) return;
+    command(action);
+  });
+}
+
+function hasTouchDrag() {
+  const selector = "[data-touch-dragging]";
+  return Boolean(document.querySelector(selector)) ||
+    [...document.querySelectorAll("iframe.roids-faceplate")].some(frame => frame.contentDocument?.querySelector(selector));
+}
+for (const source of ["device", "project"]) {
+  $(`source-${source}`).addEventListener("click", event => {
+    if (event.detail && hasTouchDrag()) return;
+    setRemoteSource(source);
+  });
+}
 function addCurrentRemotePage() {
   if (currentRemoteSource === "project") {
     showMessage("Project Remotes remain available in the Navigator.");

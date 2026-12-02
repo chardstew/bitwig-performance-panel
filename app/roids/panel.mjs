@@ -4,6 +4,7 @@ import { matchPage, pageTitleParts, remoteWriteToken, resolvePinnedPage, trackPa
 import { inferControlKind } from "../src/control-kind.mjs";
 import { createWriteQueue } from "./write-queue.mjs";
 import { bridgeOrigin, pairedClient } from "../src/device-pairing.mjs";
+import { suppressDragMenu } from "../src/touch-menu.mjs";
 
 const bridge = `${bridgeOrigin}/v1`;
 const options = new URLSearchParams(location.search);
@@ -248,6 +249,8 @@ function paintPosition({ face, holder }, value) {
 function registerDrag(control) {
   const { input } = control;
   let gesture;
+  let touchLiftedAt;
+  control.suppressDragMenu = event => suppressDragMenu(event, gesture?.touch && gesture.started, touchLiftedAt);
   if (pairedClient) {
     input.addEventListener("touchstart", event => {
       if (!input.disabled && event.cancelable) event.preventDefault();
@@ -255,7 +258,9 @@ function registerDrag(control) {
   }
   input.addEventListener("pointerdown", event => {
     if (event.button !== 0 || gesture) return;
-    const directTouch = event.pointerType === "touch" || event.pointerType === "pen";
+    touchLiftedAt = undefined;
+    const touch = event.pointerType === "touch";
+    const directTouch = touch || event.pointerType === "pen";
     if (!control.face && !directTouch) {
       control.dragging = true;
       return;
@@ -263,7 +268,7 @@ function registerDrag(control) {
     event.preventDefault();
     if (!directTouch) input.focus({ preventScroll: true });
     input.setPointerCapture(event.pointerId);
-    gesture = { id: event.pointerId, y: event.clientY, value: Number(input.value), started: !directTouch };
+    gesture = { id: event.pointerId, y: event.clientY, value: Number(input.value), started: !directTouch, touch };
     control.dragging = true;
   });
   input.addEventListener("pointermove", event => {
@@ -272,6 +277,7 @@ function registerDrag(control) {
     if (!gesture.started) {
       if (Math.abs(delta) <= 4) return;
       gesture.started = true;
+      if (gesture.touch) control.cell.setAttribute("data-touch-dragging", "");
       delta -= Math.sign(delta) * 4;
     }
     const sensitivity = control.face ? (event.shiftKey ? 780 : 155) : Math.max(60, input.offsetHeight);
@@ -282,7 +288,9 @@ function registerDrag(control) {
     paintPosition(control, value);
     setValue(control, value);
   });
-  const clearGesture = () => {
+  const clearGesture = event => {
+    if (gesture?.touch && gesture.started) touchLiftedAt = event?.timeStamp;
+    control.cell.removeAttribute("data-touch-dragging");
     gesture = null;
     control.dragging = false;
   };
@@ -290,7 +298,7 @@ function registerDrag(control) {
   for (const eventName of ["pointerup", "pointercancel", "lostpointercapture"]) {
     input.addEventListener(eventName, event => {
       if (gesture && event.pointerId !== gesture.id) return;
-      clearGesture();
+      clearGesture(event);
     });
   }
   if (!control.face) input.addEventListener("blur", clearGesture);
@@ -332,7 +340,13 @@ function buildControl(section, row, name, slot, style = "auto") {
     event.preventDefault();
     parent.postMessage({ type: "bpp-faceplate-style", page: section.page, slot, x, y }, location.origin);
   }
-  cell.addEventListener("contextmenu", event => openStyle(event, event.clientX, event.clientY));
+  cell.addEventListener("contextmenu", event => {
+    if (embedded && !input.disabled && !control.toggle && control.suppressDragMenu(event)) {
+      event.preventDefault();
+      return;
+    }
+    openStyle(event, event.clientX, event.clientY);
+  });
   cell.addEventListener("keydown", event => {
     if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return;
     const rect = event.target.getBoundingClientRect();

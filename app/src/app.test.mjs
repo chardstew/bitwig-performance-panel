@@ -3,6 +3,17 @@ import assert from "node:assert/strict";
 import { access, readFile } from "node:fs/promises";
 import { inferControlKind, normalizeControlValue } from "./control-kind.mjs";
 import { HOTKEY_ACTIONS, defaultHotkeys, formatHotkey, hotkeyFromEvent } from "./hotkeys.mjs";
+import { suppressDragMenu } from "./touch-menu.mjs";
+
+test("the touch-drag menu guard preserves intentional clicks", () => {
+  const touch = { pointerType: "touch", timeStamp: 1000 };
+  assert.equal(suppressDragMenu(touch, true), true);
+  assert.equal(suppressDragMenu(touch, false, 950), true);
+  assert.equal(suppressDragMenu(touch, false, 590), false);
+  assert.equal(suppressDragMenu(touch, false), false);
+  assert.equal(suppressDragMenu({ pointerType: "mouse", timeStamp: 1000 }, true, 950), false);
+  assert.equal(suppressDragMenu({ ...touch, pointerType: "mouse", sourceCapabilities: { firesTouchEvents: true } }, true), true);
+});
 
 test("offline state never substitutes fabricated project data", async () => {
   const app = await readFile(new URL("./app.js", import.meta.url), "utf8");

@@ -537,9 +537,11 @@ h1 { font-size: 17px; font-weight: 500; letter-spacing: -.01em; }
   font-size: 19px;
   cursor: pointer;
 }
-.selector button:hover { background: #353535; color: var(--orange); }
 .selector button:disabled { color: #555; cursor: default; }
-.selector button:disabled:hover { color: #555; background: transparent; }
+@media (hover: hover) {
+  .selector button:hover:enabled { background: #353535; color: var(--orange); }
+  .selector button:disabled:hover { background: transparent; }
+}
 
 .saved-banks-panel { padding: 5px; container: saved-pages / inline-size; }
 .mixer-panel { padding: 0; overflow: hidden; }

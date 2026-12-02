@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.9.2
+
+- Suppress unintended control-style menus during and just after touch drags.
+- Prevent Navigator clicks from interrupting a touch drag and remove hover highlights on touch-only screens.
+
 ## 0.1.0-alpha.9.1
 
 - Fix `=`, `+`, and `−` moving between tracks and interfering with browser zoom.
